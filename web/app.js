@@ -305,9 +305,67 @@ function pintaDatos() {
   formDatos.apellidos.value = n.apellidos;
   $$('input[name="genero"]', formDatos).forEach((r) => { r.checked = r.value === n.genero; });
   avisoNombre();
+  pintaFoto();
 }
+function pintaFoto() {
+  const n = ninoActual();
+  const hay = !!n.foto;
+  const mini = $('#foto-mini');
+  if (hay) mini.src = n.foto; else mini.removeAttribute('src');
+  mini.hidden = !hay;
+  $('#foto-quitar').hidden = !hay;
+  $('#foto-privacidad').hidden = !hay;
+  $('#foto-consentimiento').checked = !!n.fotoOk;
+  $('#foto-boton').textContent = hay ? '📷 Cambiar su foto' : '📷 Añadir su foto';
+}
+function redimensionaFoto(archivo) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(archivo);
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * k));
+      c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); ko(new Error('imagen')); };
+    im.src = url;
+  });
+}
+$('#foto-input').addEventListener('change', async (e) => {
+  const input = e.target, archivo = input.files?.[0];
+  if (!archivo) return;
+  const n = ninoActual();
+  try {
+    n.foto = await redimensionaFoto(archivo);
+    n.fotoOk = false;
+    try { guarda(); } catch { /* localStorage lleno: la foto queda solo en memoria */ }
+    limpiaError(); pintaFoto(); pintaLibro();
+  } catch {
+    muestraError('No hemos podido leer esa foto. Prueba con otra imagen.');
+  }
+  input.value = '';
+});
+$('#foto-quitar').addEventListener('click', () => {
+  const n = ninoActual();
+  delete n.foto; delete n.fotoOk;
+  try { guarda(); } catch { /* nada */ }
+  limpiaError(); pintaFoto(); pintaLibro();
+});
+$('#foto-consentimiento').addEventListener('change', (e) => {
+  ninoActual().fotoOk = e.target.checked;
+  e.target.setAttribute('aria-invalid', 'false');
+  try { guarda(); } catch { /* nada */ }
+  limpiaError();
+});
 formDatos.addEventListener('input', (e) => {
   const n = ninoActual(), t = e.target;
+  if (t.id === 'foto-input' || t.id === 'foto-consentimiento') return;
   if (t.name === 'nombre') { n.nombre = t.value.replace(/\s+/g, ' ').replace(/^\s/, ''); avisoNombre(); pintaLibro(); }
   else if (t.name === 'apellidos') n.apellidos = t.value;
   else if (t.name === 'genero') n.genero = t.value;
@@ -475,7 +533,13 @@ function pintaLibro() {
       return `<div class="libro-cartel" style="${caja}"><img src="${esc(pg.subtitulo)}" alt="" style="height:${pg.subAlto}%">${svgNombre(nombre)}</div>`;
     }).join('');
     const textos = pg.textos.map((t) => `<div class="texto-libro${t.serif ? ' serif' : ''}${t.fino ? ' fino' : ''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;min-height:${t.h}%;font-size:${t.tam}cqw">${rellena(t.texto, vars)}</div>`).join('');
-    libro.innerHTML = `<div class="libro-real"><img src="${esc(pg.img)}" alt="">${huecos}${textos}
+    let fotos = '';
+    if (n.foto) {
+      const marco = (caja) => `<div class="foto-libro" style="${caja}"><img src="${n.foto}" alt=""></div>`;
+      if (pg.huecos.some((hu) => hu.tipo === 'titulo')) fotos += marco('left:38%;top:5%;width:24%');
+      if (pg.huecos.some((hu) => hu.tipo === 'corona')) fotos += marco('left:6%;top:33%;width:21%');
+    }
+    libro.innerHTML = `<div class="libro-real"><img src="${esc(pg.img)}" alt="">${huecos}${fotos}${textos}
       ${pg.ejemplo ? '<span class="sello-ejemplo">Ilustración de ejemplo</span>' : ''}</div>`;
     // precarga la siguiente página para que pase sin esperas
     const sig = paginas[p];
@@ -699,10 +763,17 @@ function pedido() {
         logro: n.logro === 'propio' ? `Personalizado: ${n.logroTexto.trim()}` : `Luz ${l.luz.toLowerCase()} — ${l.resumen}`,
         colorCorona: l.color, disenoCorona: DISENOS_CORONA.find((d) => d.id === n.diseno)?.nombre,
         historia: HISTORIAS[claves[i]].titulo({ nombre: n.nombre.trim() }),
+        foto: n.foto ? 'sí' : 'no',
       };
     }),
     envio: { ...estado.envio, urgente: !!estado.envio.urgente },
   };
+}
+function fotosDelPedido() {
+  return estado.ninos
+    .map((n, i) => ({ nino: i, nombre: n.nombre.trim(), dataUrl: n.foto, ok: n.fotoOk }))
+    .filter((f) => f.dataUrl && f.ok)
+    .map(({ nino, nombre, dataUrl }) => ({ nino, nombre, dataUrl }));
 }
 function textoPedido(p, codigo) {
   const l = [`Pedido Pack de Reyes ${p.anio}${codigo ? ' · ' + codigo : ''}`, p.pack, ''];
@@ -711,6 +782,7 @@ function textoPedido(p, codigo) {
     l.push(`   Logro: ${n.logro}`);
     l.push(`   Corona: ${n.disenoCorona}, color ${n.colorCorona}`);
     l.push(`   Libro: ${n.historia}`);
+    l.push(`   Foto: ${n.foto}`);
   });
   const e = p.envio;
   l.push('', `Envío: ${e.nombre}`, `${e.direccion}, ${e.cp} ${e.ciudad}${e.provincia ? ' (' + e.provincia + ')' : ''}`, `Tel: ${e.telefono} · ${e.email}`);
@@ -729,6 +801,7 @@ function pintaResumen() {
         <dt>Logro</dt><dd>${esc(n.logro)}</dd>
         <dt>Corona</dt><dd>${esc(n.disenoCorona)} · ${esc(n.colorCorona)}</dd>
         <dt>Libro</dt><dd>${esc(n.historia)}</dd>
+        <dt>Foto</dt><dd>${estado.ninos[i].foto ? `Sí <img class="resumen-foto" src="${estado.ninos[i].foto}" alt="">` : 'No'}</dd>
       </dl></div>`).join('') + `
     <div class="tarjeta">
       <div class="tarjeta-cab"><h3>Envío</h3><button type="button" class="enlace" data-editar="${lista.findIndex((x) => x.id === 'envio')}">Cambiar</button></div>
@@ -755,7 +828,9 @@ function pintaEnviar() {
       : via === 'email'
         ? `<p>Se ha abierto tu correo con el pedido. <b>No olvides pulsar enviar.</b> Si no se abrió, escríbenos a <a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a> con tu código.</p>`
         : '<p>Te escribiremos para confirmar el pago y la fecha de envío.</p>';
-    z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${extra}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
+    const pideFoto = !CONFIG.urlPedidos && estado.ninos.some((n) => n.foto)
+      ? '<p>Como último paso, envíanos la foto de tu peque respondiendo al email con el que confirmaremos tu pedido.</p>' : '';
+    z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${extra}${pideFoto}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
     return;
   }
   const b = [];
@@ -776,15 +851,19 @@ $('#enviar').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(texto); b.textContent = '¡Copiado!'; } catch { b.textContent = 'No se pudo copiar'; }
     return;
   }
-  if (via === 'web') {
-    b.disabled = true; b.textContent = 'Enviando…';
+  if (CONFIG.urlPedidos) {
+    const textoBoton = b.textContent;
+    if (via === 'web') { b.disabled = true; b.textContent = 'Enviando…'; }
     try {
-      await fetch(CONFIG.urlPedidos, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ codigo, ...p }) });
+      await fetch(CONFIG.urlPedidos, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ codigo, ...p, fotos: fotosDelPedido() }) });
     } catch {
-      b.disabled = false; b.textContent = 'Enviar pedido';
-      return muestraError('No se pudo enviar. Revisa tu conexión e inténtalo otra vez.');
+      if (via === 'web') {
+        b.disabled = false; b.textContent = textoBoton;
+        return muestraError('No se pudo enviar. Revisa tu conexión e inténtalo otra vez.');
+      }
     }
-  } else if (via === 'whatsapp') {
+  }
+  if (via === 'whatsapp') {
     window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   } else if (via === 'email') {
     location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent('Pedido Pack de Reyes ' + codigo)}&body=${encodeURIComponent(texto)}`;
@@ -810,6 +889,7 @@ function valida() {
     if (!n.nombre.trim()) { marca(formDatos.nombre); return 'Escribe su nombre.'; }
     if (!n.apellidos.trim()) { marca(formDatos.apellidos); return 'Faltan los apellidos (salen en el certificado).'; }
     if (!n.genero) return 'Indica si es niño o niña.';
+    if (n.foto && !n.fotoOk) { marca($('#foto-consentimiento')); return 'Para usar la foto, marca la casilla de autorización.'; }
   }
   if (p.id === 'logro') {
     if (!n.logro) return 'Elige su logro.';

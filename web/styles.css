@@ -397,6 +397,20 @@ textarea { resize: none; }
   .escenario[data-modo="vista"] + .app-cuerpo { flex: none; }
   .app-pie { grid-area: pie; border-top: 0; padding: 12px 24px 20px; }
 }
+/* Foto del niño */
+.foto-campo { margin-top: 14px; }
+.foto-titulo { margin: 0 0 8px; font-weight: 800; }
+.foto-campo .btn { width: 100%; cursor: pointer; text-align: center; }
+.foto-fila { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.foto-mini { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--oro); background: var(--papel); }
+.privacidad { margin-top: 12px; padding: 12px; border-radius: var(--radio); background: var(--pergamino-2); border: 1px solid var(--linea); }
+.privacidad h4 { margin: 0 0 6px; color: var(--burdeos); font-weight: 800; }
+.privacidad p { margin: 0 0 10px; font-size: .82rem; color: var(--tinta-suave); }
+.privacidad .check { align-items: flex-start; font-size: .85rem; }
+.privacidad .check input { flex: none; margin-top: 2px; }
+.foto-libro { position: absolute; border-radius: 50%; overflow: hidden; aspect-ratio: 1; border: .9cqw solid #c69a3c; box-shadow: 0 .6cqw 1.6cqw rgba(0,0,0,.25); background: var(--papel); box-sizing: border-box; }
+.foto-libro img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.resumen-foto { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--oro); vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

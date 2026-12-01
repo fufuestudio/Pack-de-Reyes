@@ -156,6 +156,21 @@
           <label><input type="radio" name="genero" value="nina"> Niña</label>
           <label><input type="radio" name="genero" value="nino"> Niño</label>
         </div>
+        <div class="foto-campo">
+          <p class="foto-titulo">Foto de tu peque <small>(opcional)</small></p>
+          <input type="file" accept="image/*" id="foto-input" hidden>
+          <label for="foto-input" class="btn btn-linea" id="foto-boton">📷 Añadir su foto</label>
+          <div class="foto-fila">
+            <img id="foto-mini" class="foto-mini" alt="Foto de tu peque" hidden>
+            <button type="button" class="enlace" id="foto-quitar" hidden>Quitar foto</button>
+          </div>
+          <small class="ayuda">Aparecerá en la página del título y junto a su corona.</small>
+        </div>
+        <div class="privacidad" id="foto-privacidad" hidden>
+          <h4>Tu foto, en buenas manos</h4>
+          <p>La foto de tu peque es solo tuya. En Fufú Studio la usamos únicamente para crear su cuento personalizado: nunca la publicaremos, compartiremos ni utilizaremos para ningún otro fin, ni siquiera para promocionar nuestro trabajo sin tu permiso expreso. Se guarda de forma privada en nuestra cuenta de Google Drive solo mientras preparamos tu pack y, una vez entregado, la eliminamos de forma definitiva en un plazo máximo de 30 días. Tratamos tus datos conforme al Reglamento General de Protección de Datos (RGPD) y a la Ley Orgánica 3/2018, y en cualquier momento puedes pedirnos que la borremos antes, o consultar o eliminar tus datos, escribiendo a fufuestudio@gmail.com. Todos los textos, ilustraciones y diseños del cuento son propiedad de Fufú Studio y están protegidos por derechos de autor; tu foto, en cambio, sigue siendo siempre tuya.</p>
+          <label class="check"><input type="checkbox" id="foto-consentimiento"> Soy el padre, la madre o tutor legal del niño o niña de la foto y autorizo a Fufú Studio a usarla solo para crear su cuento, según lo indicado arriba.</label>
+        </div>
       </form>
 
       <!-- Logro -->
