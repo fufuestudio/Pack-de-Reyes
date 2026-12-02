@@ -964,7 +964,7 @@ function pintaModalidades() {
   }).join('');
 }
 function pintaEnvio() {
-  if (estado.envio.modalidad && envioCerrado(estado.envio.modalidad)) estado.envio.modalidad = '';
+  if (estado.envio.modalidad && (envioCerrado(estado.envio.modalidad) || !envioDe(estado.envio.modalidad))) estado.envio.modalidad = '';
   if (!estado.envio.modalidad) {
     const libre = ENVIOS.find((e) => !envioCerrado(e.id));
     estado.envio.modalidad = libre ? libre.id : 'valladolid';
