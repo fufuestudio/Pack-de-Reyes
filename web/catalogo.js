@@ -5,8 +5,8 @@
 export const CONFIG = {
   anio: 2026,
   // Fecha límite de pedidos (año-mes-día). Se muestra una cuenta atrás.
-  fechaLimite: '2026-12-15',
-  fechaLimiteUrgente: '2026-12-21',
+  fechaLimite: '2026-12-25',
+  fechaLimiteUrgente: '2026-12-25',
   // Dónde llegan los pedidos:
   //  - urlPedidos: URL del Google Apps Script (ver /herramientas/google-apps-script.js). Si está vacía, no se usa.
   //  - whatsapp: número con prefijo, sin + ni espacios (ej. 34600111222). Si está vacío, no se muestra.
