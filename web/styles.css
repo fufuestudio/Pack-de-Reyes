@@ -107,8 +107,17 @@ em { font-style: normal; color: var(--burdeos); font-weight: 700; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
   padding: 10px 16px calc(10px + var(--seguro-abajo));
   background: linear-gradient(rgba(247, 238, 219, 0), var(--pergamino) 35%);
-  display: flex; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
+.reiniciar-portada { color: var(--tinta-suave); text-decoration: underline; font-size: .85rem; text-align: center; }
+.reiniciar-portada[hidden] { display: none !important; }
+.solo-escritorio.reiniciar-portada { margin-left: 14px; }
+#reiniciar {
+  display: block; margin: 0 auto 4px; min-height: 32px; padding: 0 8px;
+  background: none; border: 0; cursor: pointer; font: inherit; font-size: .85rem;
+  color: var(--tinta-suave); text-decoration: underline; text-align: center;
+}
+#reiniciar[hidden] { display: none; }
 
 /* ================= ESTELA, LA NARRADORA ================= */
 .estela-boton {

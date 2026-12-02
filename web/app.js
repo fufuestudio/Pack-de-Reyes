@@ -91,7 +91,22 @@ function preparaCarrusel() {
 function textoBotonAbrir() {
   const t = estado.pack ? 'Continuar mi pedido' : 'Personalizar mi pack';
   $$('[data-abrir]').forEach((b) => { if (!b.closest('#estela-portada')) b.textContent = t; });
+  $$('.reiniciar-portada').forEach((a) => { a.hidden = !estado.pack; });
+  const rr = $('#reiniciar');
+  if (rr) rr.hidden = !(estado.idx > 0 || estado.pack);
 }
+
+function reinicia(e) {
+  e?.preventDefault?.();
+  if (!confirm('¿Empezar de nuevo? Se borrarán los datos y las fotos de este pedido.')) return;
+  estado = { idx: 0, pack: null, ninos: [], envio: {}, pagina: 0, vista: 'corona', enviado: null };
+  guarda();
+  if (three) three.clave = '';
+  textoBotonAbrir();
+  if (!$('#app').hidden) muestra(0);
+}
+$$('.reiniciar-portada').forEach((a) => a.addEventListener('click', reinicia));
+$('#reiniciar').addEventListener('click', reinicia);
 
 // =====================================================================
 //  Estela, la paje narradora (voz grabada con ElevenLabs en audio/<clave>.mp3)
@@ -172,13 +187,14 @@ $('#estela-cerrar').addEventListener('click', () => {
 // =====================================================================
 //  Abrir / cerrar el configurador (con el botón atrás del móvil)
 // =====================================================================
-let entradasHistorial = 0;
+let cerrandoApp = false;
 function abreApp() {
   $('#estela-portada').hidden = true;
   $('#estela-boton').hidden = false;
   $('#app').hidden = false;
   document.body.classList.add('app-abierta');
-  muestra(estado.idx, true);
+  history.pushState({ fufu: true }, '');
+  muestra(estado.idx);
 }
 function cierraApp() {
   callaEstela();
@@ -188,23 +204,25 @@ function cierraApp() {
 }
 $$('[data-abrir]').forEach((b) => b.addEventListener('click', abreApp));
 $('#cerrar').addEventListener('click', () => {
-  if (entradasHistorial > 0) { const n = entradasHistorial; entradasHistorial = 0; history.go(-n); } else cierraApp();
+  if (history.state?.fufu) { cerrandoApp = true; history.back(); } else cierraApp();
 });
-window.addEventListener('popstate', (e) => {
-  entradasHistorial = Math.max(0, entradasHistorial - 1);
-  const idx = e.state?.fufu;
-  if (idx == null) cierraApp();
-  else { if ($('#app').hidden) { $('#app').hidden = false; document.body.classList.add('app-abierta'); } muestra(idx, false); }
+window.addEventListener('popstate', () => {
+  if ($('#app').hidden) return;
+  if (cerrandoApp) { cerrandoApp = false; cierraApp(); return; }
+  if (estado.idx > 0) {
+    muestra(estado.idx - 1);
+    history.pushState({ fufu: true }, '');
+  } else cierraApp();
 });
 
 // =====================================================================
 //  Pantallas
 // =====================================================================
-function muestra(idx, apilar) {
+function muestra(idx) {
   const lista = pantallas();
   estado.idx = Math.max(0, Math.min(idx, lista.length - 1));
   guarda();
-  if (apilar) { history.pushState({ fufu: estado.idx }, ''); entradasHistorial++; }
+  textoBotonAbrir();
   const p = lista[estado.idx];
   const n = ninoActual();
 
@@ -899,7 +917,7 @@ function pintaResumen() {
 }
 $('#resumen').addEventListener('click', (e) => {
   const b = e.target.closest('[data-editar]');
-  if (b) muestra(+b.dataset.editar, true);
+  if (b) muestra(+b.dataset.editar);
 });
 function pintaEnviar() {
   const z = $('#enviar');
@@ -991,11 +1009,10 @@ $('#siguiente').addEventListener('click', () => {
   const err = valida();
   if (err) return muestraError(err);
   document.activeElement?.blur?.(); // cierra el teclado del móvil
-  muestra(estado.idx + 1, true);
+  muestra(estado.idx + 1);
 });
 $('#atras').addEventListener('click', () => {
-  if (entradasHistorial > 1) history.back();
-  else muestra(estado.idx - 1, true);
+  if (estado.idx > 0) muestra(estado.idx - 1);
 });
 
 // =====================================================================
