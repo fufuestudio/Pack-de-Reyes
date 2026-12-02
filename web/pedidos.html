@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Panel de pedidos · Fufú Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="pedidos.css">
+</head>
+<body>
+  <div id="banda" class="banda" hidden></div>
+
+  <main id="acceso" class="acceso" hidden>
+    <form id="form-acceso" class="caja">
+      <h1>Panel de pedidos</h1>
+      <p>Introduce la clave para ver los pedidos.</p>
+      <label for="clave">Clave</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <p id="acceso-error" class="error" role="alert" hidden></p>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+  </main>
+
+  <main id="panel" hidden>
+    <header class="cab">
+      <h1>Pedidos</h1>
+      <div class="cab-acc">
+        <span id="guardado" class="guardado" role="status" aria-live="polite"></span>
+        <button id="actualizar" class="btn btn-linea" type="button">Actualizar</button>
+        <button id="salir" class="btn btn-linea" type="button">Salir</button>
+      </div>
+    </header>
+    <div id="filtros" class="filtros" role="tablist" aria-label="Filtrar por estado"></div>
+    <input id="buscar" class="buscar" type="search" placeholder="Buscar por nombre, ID, email o teléfono" aria-label="Buscar pedidos">
+    <p id="msg" class="msg" role="status"></p>
+    <div id="lista" class="lista"></div>
+  </main>
+
+  <script type="module" src="pedidos.js"></script>
+</body>
+</html>
