@@ -285,7 +285,87 @@ function pintaEscenario() {
   if (item === 'ilus') pintaIlusLogro();
   if (item === 'cert') pintaCertificado();
   if (item === 'corona3d') actualizaCorona();
+  mideEncogible();
 }
+
+// ---------- Vista previa que se encoge al hacer scroll (móvil) ----------
+// #escenario es la caja sticky (altura --h); su interior se escala con --s (sin cambiar el tamaño del canvas 3D);
+// #esc-hueco reserva la altura completa H en el flujo; #esc-cola añade el relleno necesario para poder encogerla del todo.
+const mqAncho = window.matchMedia('(min-width: 900px)');
+const ENC_MIN = 120; // altura mínima (px) de la vista previa encogida
+const encogible = { H: 0, hMin: ENC_MIN, raf: 0 };
+const prefiereMenosMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// En móvil el escenario vive dentro del cuerpo con scroll; en escritorio es la columna izquierda de la cuadrícula.
+function colocaEscenario() {
+  const esc_ = $('#escenario'), cuerpo = $('#cuerpo'), hueco = $('#esc-hueco');
+  if (mqAncho.matches) {
+    if (esc_.parentNode === cuerpo) cuerpo.before(esc_);
+  } else if (esc_.parentNode !== cuerpo) {
+    cuerpo.prepend(hueco);
+    cuerpo.prepend(esc_);
+  }
+}
+
+function mideEncogible() {
+  colocaEscenario();
+  const esc_ = $('#escenario'), cuerpo = $('#cuerpo'), hueco = $('#esc-hueco'), cola = $('#esc-cola');
+  if (mqAncho.matches) {
+    esc_.style.cssText = '';
+    esc_.classList.toggle('encogida', false);
+    hueco.style.height = ''; cola.style.height = '';
+    encogible.H = 0;
+    return;
+  }
+  const H = esc_.dataset.modo === 'ninguno' ? 0 : $('#esc-interior').offsetHeight;
+  encogible.H = H;
+  encogible.hMin = Math.min(ENC_MIN, H * 0.7);
+  hueco.style.height = `${H}px`;
+  const top = cuerpo.scrollTop;
+  cola.style.height = '0px';
+  if (H > 0 && cuerpo.clientHeight > 0) {
+    const resto = cola.getBoundingClientRect().top - hueco.getBoundingClientRect().bottom;
+    const falta = cuerpo.clientHeight - encogible.hMin - resto - 10;
+    cola.style.height = `${Math.max(0, Math.ceil(falta))}px`;
+  }
+  cuerpo.scrollTop = top;
+  actualizaEncogible();
+}
+
+function actualizaEncogible() {
+  const { H, hMin } = encogible;
+  const esc_ = $('#escenario');
+  if (mqAncho.matches || !H) return;
+  const t = $('#cuerpo').scrollTop;
+  const h = Math.max(hMin, H - t);
+  esc_.style.setProperty('--h', `${h.toFixed(1)}px`);
+  esc_.style.setProperty('--s', (h / H).toFixed(4));
+  esc_.classList.toggle('encogida', t > 8);
+}
+
+$('#cuerpo').addEventListener('scroll', () => {
+  if (encogible.raf) return;
+  encogible.raf = requestAnimationFrame(() => { encogible.raf = 0; actualizaEncogible(); });
+}, { passive: true });
+window.addEventListener('resize', mideEncogible);
+mqAncho.addEventListener('change', mideEncogible);
+{
+  const ro = new ResizeObserver(mideEncogible);
+  ro.observe($('#cuerpo'));
+  $$('.pantalla').forEach((el) => ro.observe(el));
+  ro.observe($('#narradora'));
+}
+// Encogida: el toque solo la agranda (no gira la corona, no pasa de página…)
+['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((tipo) => {
+  $('#escenario').addEventListener(tipo, (e) => {
+    if (mqAncho.matches || !$('#escenario').classList.contains('encogida')) return;
+    e.stopPropagation();
+    if (tipo === 'click') {
+      e.preventDefault();
+      $('#cuerpo').scrollTo({ top: 0, behavior: prefiereMenosMovimiento() ? 'auto' : 'smooth' });
+    }
+  }, true);
+});
 $('#esc-tabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-vista]');
   if (!b) return;

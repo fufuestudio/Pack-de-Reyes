@@ -93,43 +93,45 @@
     </header>
     <div class="barra" aria-hidden="true"><span id="barra"></span></div>
 
-    <div class="escenario" id="escenario">
-      <div class="esc-tabs" id="esc-tabs" role="tablist" hidden>
-        <button type="button" role="tab" data-vista="corona">Corona</button>
-        <button type="button" role="tab" data-vista="cuento">Cuento</button>
-        <button type="button" role="tab" data-vista="cert">Certificado</button>
-      </div>
-      <div class="esc-items">
-        <!-- Corona 3D -->
-        <div class="esc-item" data-item="corona3d">
-          <div class="visor" id="visor" aria-label="Vista previa 3D de la corona">
-            <div class="visor-cargando" id="visor-cargando">Preparando la corona…</div>
-          </div>
-          <p class="esc-nota">Arrastra para girarla · <span id="medidas"></span></p>
-        </div>
-        <!-- Corona ilustrada (paso logro) -->
-        <div class="esc-item" data-item="ilus"><div class="ilus-logro" id="ilus-logro"></div></div>
-        <!-- Libro -->
-        <div class="esc-item" data-item="libro">
-          <div class="libro" id="libro"></div>
-          <div class="libro-nav" id="libro-nav">
-            <button type="button" class="btn-icono" id="pag-ant" aria-label="Página anterior">‹</button>
-            <span id="pag-num"></span>
-            <button type="button" class="btn-icono" id="pag-sig" aria-label="Página siguiente">›</button>
-          </div>
-        </div>
-        <!-- Certificado -->
-        <div class="esc-item" data-item="cert">
-          <div class="cert" id="cert"></div>
-          <div class="cert-caras" role="group" aria-label="Cara del certificado">
-            <button type="button" class="mini-tab" data-cara="frente" aria-pressed="true">Delante</button>
-            <button type="button" class="mini-tab" data-cara="dorso" aria-pressed="false">Detrás</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <main class="app-cuerpo" id="cuerpo">
+      <div class="escenario" id="escenario">
+        <div class="encogible-interior" id="esc-interior">
+          <div class="esc-tabs" id="esc-tabs" role="tablist" hidden>
+            <button type="button" role="tab" data-vista="corona">Corona</button>
+            <button type="button" role="tab" data-vista="cuento">Cuento</button>
+            <button type="button" role="tab" data-vista="cert">Certificado</button>
+          </div>
+          <div class="esc-items">
+            <!-- Corona 3D -->
+            <div class="esc-item" data-item="corona3d">
+              <div class="visor" id="visor" aria-label="Vista previa 3D de la corona">
+                <div class="visor-cargando" id="visor-cargando">Preparando la corona…</div>
+              </div>
+              <p class="esc-nota">Arrastra para girarla · <span id="medidas"></span></p>
+            </div>
+            <!-- Corona ilustrada (paso logro) -->
+            <div class="esc-item" data-item="ilus"><div class="ilus-logro" id="ilus-logro"></div></div>
+            <!-- Libro -->
+            <div class="esc-item" data-item="libro">
+              <div class="libro" id="libro"></div>
+              <div class="libro-nav" id="libro-nav">
+                <button type="button" class="btn-icono" id="pag-ant" aria-label="Página anterior">‹</button>
+                <span id="pag-num"></span>
+                <button type="button" class="btn-icono" id="pag-sig" aria-label="Página siguiente">›</button>
+              </div>
+            </div>
+            <!-- Certificado -->
+            <div class="esc-item" data-item="cert">
+              <div class="cert" id="cert"></div>
+              <div class="cert-caras" role="group" aria-label="Cara del certificado">
+                <button type="button" class="mini-tab" data-cara="frente" aria-pressed="true">Delante</button>
+                <button type="button" class="mini-tab" data-cara="dorso" aria-pressed="false">Detrás</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="encogible-hueco" id="esc-hueco" aria-hidden="true"></div>
       <!-- Estela guía cada paso -->
       <div class="narradora" id="narradora" aria-live="polite">
         <img src="img/estela.webp" alt="Estela, paje de los Reyes" width="44" height="44">
@@ -228,6 +230,7 @@
         <div class="resumen" id="resumen"></div>
         <div class="enviar" id="enviar"></div>
       </div>
+      <div class="encogible-cola" id="esc-cola" aria-hidden="true"></div>
     </main>
 
     <footer class="app-pie">
