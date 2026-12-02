@@ -1090,7 +1090,7 @@ function pintaEnviar() {
         : '';
     const pideFoto = !CONFIG.urlPedidos && estado.ninos.some((n) => n.foto)
       ? '<p>Como último paso, envíanos la foto de tu peque respondiendo al email con el que confirmaremos tu pedido.</p>' : '';
-    const pago = `<p><b>Total a pagar: ${dinero(imp.total)}.</b> Puedes pagar por ${esc(PAGO.metodos)}${PAGO.efectivoSoloValladolid && enMano ? ' o en efectivo al recogerlo, si es Valladolid' : ''}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
+    const pago = `<p><b>Total a pagar: ${dinero(imp.total)}.</b> Puedes pagar por ${PAGO.efectivoSoloValladolid && enMano ? 'Bizum, transferencia o en efectivo al recogerlo' : esc(PAGO.metodos)}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
     z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${pago}${extra}${pideFoto}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
     return;
   }
