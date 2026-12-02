@@ -226,7 +226,7 @@ em { font-style: normal; color: var(--burdeos); font-weight: 700; }
 .texto-libro.serif { font-family: 'Crimson Pro', 'Lora', serif; font-weight: 400; }
 .texto-libro b { color: var(--burdeos); font-weight: inherit; }
 .hueco { position: absolute; display: flex; align-items: center; justify-content: center; }
-.hueco svg { width: 100%; height: 100%; }
+.hueco svg { width: 100%; height: 100%; overflow: visible; }
 .sello-ejemplo {
   position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%);
   background: rgba(31, 43, 77, .85); color: #fff; font: 800 2.6cqw var(--texto);

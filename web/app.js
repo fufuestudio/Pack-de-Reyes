@@ -557,7 +557,7 @@ function datosDelLibro(i) {
 const rellena = (s, vars) => esc(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? (k === 'nombre' || k === 'LUZ' ? `<b>${esc(vars[k])}</b>` : esc(vars[k])) : m));
 
 const cachePerfiles = new Map();
-function ilustracionCorona(n, { anio = CONFIG.anio, sinAdornos = false, giro = null } = {}) {
+function ilustracionCorona(n, { anio = CONFIG.anio, sinAdornos = false, giro = null, margen = null } = {}) {
   if (!fuentes.nombre || !recursos.svg || !n) return '';
   const nombre = n.nombre.trim() || 'NOMBRE';
   const clave = `${nombre}|${n.diseno}|${anio}`;
@@ -570,7 +570,7 @@ function ilustracionCorona(n, { anio = CONFIG.anio, sinAdornos = false, giro = n
       if (cachePerfiles.size > 30) cachePerfiles.delete(cachePerfiles.keys().next().value);
     }
     const l = logroDe(n);
-    return svgCoronaIlustrada(cachePerfiles.get(clave), { hex: l ? l.hex : '#F2B632', diseno: n.diseno, semilla: nombre, nombre, sinAdornos, giro });
+    return svgCoronaIlustrada(cachePerfiles.get(clave), { hex: l ? l.hex : '#F2B632', diseno: n.diseno, semilla: nombre, nombre, sinAdornos, giro, margen });
   } catch (e) { console.error(e); return ''; }
 }
 
@@ -592,10 +592,11 @@ function pintaLibro() {
       </div></div>`;
   } else {
     const pg = paginas[p - 1];
-    const tituloConFoto = !!n.foto && pg.huecos.some((hu) => hu.tipo === 'titulo');
+    const coronaConFoto = !!n.foto && pg.huecos.some((hu) => hu.tipo === 'corona');
+    const tituloConFoto =!!n.foto && pg.huecos.some((hu) => hu.tipo === 'titulo');
     const huecos = pg.huecos.map((hu) => {
       const caja = `left:${hu.x}%;top:${hu.y}%;width:${hu.w}%;height:${hu.h}%`;
-      if (hu.tipo === 'corona') return `<div class="hueco hueco-corona" style="${n.foto ? 'left:50%;top:10%;width:46%;height:46%' : caja}">${ilustracionCorona(n)}</div>`;
+      if (hu.tipo === 'corona') return `<div class="hueco hueco-corona" style="${n.foto ? 'left:47%;top:9%;width:50%;height:60%' : caja}">${ilustracionCorona(n, n.foto ? { margen: 0.1 } : {})}</div>`;
       if (hu.tipo === 'escena') {
         // corona colgada en la ilustración: la de este niño o la de su hermano/a
         let quien = hu.nino === 'otro' ? (estado.ninos.find((_, k) => k !== i) || n) : n;
@@ -610,12 +611,12 @@ function pintaLibro() {
       const cajaTitulo = tituloConFoto ? `left:22%;top:65%;width:56%;height:${hu.h * 0.6}%` : caja;
       return `<div class="libro-cartel" style="${cajaTitulo}"><img src="${esc(pg.subtitulo)}" alt="" style="height:${pg.subAlto}%">${svgNombre(nombre)}</div>`;
     }).join('');
-    const textos = pg.textos.map((t) => `<div class="texto-libro${t.serif ? ' serif' : ''}${t.fino ? ' fino' : ''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;min-height:${t.h}%;font-size:${t.tam}cqw">${rellena(t.texto, vars)}</div>`).join('');
+    const textos = pg.textos.map((t) => `<div class="texto-libro${t.serif ? ' serif' : ''}${t.fino ? ' fino' : ''}" style="left:${t.x}%;top:${coronaConFoto ? t.y + 6 : t.y}%;width:${t.w}%;min-height:${t.h}%;font-size:${t.tam}cqw">${rellena(t.texto, vars)}</div>`).join('');
     let fotos = '';
     if (tituloConFoto) fotos += htmlFoto(n.foto, n.fotoRecorte, 'foto-libro', 'left:21%;top:4%;width:58%');
     if (n.foto && pg.huecos.some((hu) => hu.tipo === 'corona')) {
       const url = n.foto2 || n.foto, rec = n.foto2 ? n.foto2Recorte : n.fotoRecorte;
-      fotos += htmlFoto(url, rec, 'foto-libro', 'left:5%;top:7%;width:44%');
+      fotos += htmlFoto(url, rec, 'foto-libro', 'left:5%;top:12%;width:38%');
     }
     libro.innerHTML = `<div class="libro-real"><img src="${esc(pg.img)}" alt="">${huecos}${fotos}${textos}
       ${pg.ejemplo ? '<span class="sello-ejemplo">Ilustración de ejemplo</span>' : ''}</div>`;

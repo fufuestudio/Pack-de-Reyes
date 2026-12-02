@@ -36,14 +36,14 @@ const destello = (cx, cy, r, color) =>
  * @param {object} P   formas de perfilesCorona(o).P
  * @param {object} op  { hex, diseno, semilla }
  */
-export function svgCoronaIlustrada(P, { hex = '#F2B632', diseno = 'clasica', semilla = 'x', nombre = '', sinAdornos = false, giro: giroFijo = null } = {}) {
+export function svgCoronaIlustrada(P, { hex = '#F2B632', diseno = 'clasica', semilla = 'x', nombre = '', sinAdornos = false, giro: giroFijo = null, margen = null } = {}) {
   const id = `ci${++cuenta}`;
   const r = azar(semilla + hex + diseno);
   const todo = [...P.fondo, ...P.frente];
   const b = bbox(todo);
   // Lienzo: la corona centrada con espacio alrededor para la decoración
   // sinAdornos: solo la corona (para colocarla dentro de otra ilustración)
-  const m = Math.max(b.w, b.h) * (sinAdornos ? 0.08 : 0.42);
+  const m = Math.max(b.w, b.h) * (margen ?? (sinAdornos ? 0.08 : 0.42));
   const vb = { x: b.x0 - m, y: -(b.y1 + m * (sinAdornos ? 1 : 0.8)), w: b.w + 2 * m, h: b.h + (sinAdornos ? 2 : 1.6) * m };
   const cx = b.cx, cy = -b.cy;
   const giro = giroFijo ?? (diseno === 'imperial' ? -6 : -11);
