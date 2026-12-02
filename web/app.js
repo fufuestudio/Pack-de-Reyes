@@ -595,7 +595,7 @@ function pintaLibro() {
     const tituloConFoto = !!n.foto && pg.huecos.some((hu) => hu.tipo === 'titulo');
     const huecos = pg.huecos.map((hu) => {
       const caja = `left:${hu.x}%;top:${hu.y}%;width:${hu.w}%;height:${hu.h}%`;
-      if (hu.tipo === 'corona') return `<div class="hueco hueco-corona" style="${caja}">${ilustracionCorona(n)}</div>`;
+      if (hu.tipo === 'corona') return `<div class="hueco hueco-corona" style="${n.foto ? 'left:50%;top:10%;width:46%;height:46%' : caja}">${ilustracionCorona(n)}</div>`;
       if (hu.tipo === 'escena') {
         // corona colgada en la ilustración: la de este niño o la de su hermano/a
         let quien = hu.nino === 'otro' ? (estado.ninos.find((_, k) => k !== i) || n) : n;
@@ -607,15 +607,15 @@ function pintaLibro() {
         }
         return `<div class="hueco" style="${caja};transform:rotate(${hu.giro || 0}deg)">${ilustracionCorona(quien, { anio: CONFIG.anio + (hu.anio || 0), sinAdornos: true, giro: 0 })}</div>`;
       }
-      const cajaTitulo = tituloConFoto ? `left:24%;top:53%;width:52%;height:${hu.h * 0.58}%` : caja;
+      const cajaTitulo = tituloConFoto ? `left:22%;top:65%;width:56%;height:${hu.h * 0.6}%` : caja;
       return `<div class="libro-cartel" style="${cajaTitulo}"><img src="${esc(pg.subtitulo)}" alt="" style="height:${pg.subAlto}%">${svgNombre(nombre)}</div>`;
     }).join('');
     const textos = pg.textos.map((t) => `<div class="texto-libro${t.serif ? ' serif' : ''}${t.fino ? ' fino' : ''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;min-height:${t.h}%;font-size:${t.tam}cqw">${rellena(t.texto, vars)}</div>`).join('');
     let fotos = '';
-    if (tituloConFoto) fotos += htmlFoto(n.foto, n.fotoRecorte, 'foto-libro', 'left:28%;top:5%;width:44%');
+    if (tituloConFoto) fotos += htmlFoto(n.foto, n.fotoRecorte, 'foto-libro', 'left:21%;top:4%;width:58%');
     if (n.foto && pg.huecos.some((hu) => hu.tipo === 'corona')) {
       const url = n.foto2 || n.foto, rec = n.foto2 ? n.foto2Recorte : n.fotoRecorte;
-      fotos += htmlFoto(url, rec, 'foto-libro', 'left:6%;top:33%;width:21%');
+      fotos += htmlFoto(url, rec, 'foto-libro', 'left:5%;top:7%;width:44%');
     }
     libro.innerHTML = `<div class="libro-real"><img src="${esc(pg.img)}" alt="">${huecos}${fotos}${textos}
       ${pg.ejemplo ? '<span class="sello-ejemplo">Ilustración de ejemplo</span>' : ''}</div>`;
