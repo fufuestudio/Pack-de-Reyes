@@ -1095,7 +1095,8 @@ function pintaEnviar() {
     return;
   }
   const b = [];
-  if (CONFIG.urlPedidos) b.push('<button type="button" class="btn btn-oro" data-enviar="web">Enviar pedido</button>');
+  // Con la Hoja de pedidos conectada solo hay un botón, para no confundir al cliente.
+  if (CONFIG.urlPedidos) { z.innerHTML = '<button type="button" class="btn btn-oro" data-enviar="web">Enviar pedido</button>'; return; }
   if (CONFIG.whatsapp) b.push('<button type="button" class="btn btn-oro" data-enviar="whatsapp">Enviar por WhatsApp</button>');
   const principal = CONFIG.urlPedidos || CONFIG.whatsapp ? 'btn-linea' : 'btn-oro';
   if (CONFIG.email) b.push(`<button type="button" class="btn ${principal}" data-enviar="email">Enviar por email</button>`);
