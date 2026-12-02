@@ -28,7 +28,7 @@ export const PACKS = [
 
 // Modalidades de envío. {fechaLimite} y {fechaLimiteUrgente} se sustituyen por la fecha de CONFIG.
 export const ENVIOS = [
-  { id: 'normal', nombre: 'Envío normal por Correos', precio: 4.95, detalle: 'Pedidos hasta el {fechaLimite}. Lo recibirás antes de Reyes' },
+  { id: 'normal', nombre: 'Envío normal por Correos', precio: 4.95, detalle: 'Pedidos hasta el {fechaLimite}. Lo recibirás con tiempo para escribir la carta a los Reyes' },
   { id: 'valladolid', nombre: 'Entrega en mano en Valladolid', precio: 0, detalle: 'Se puede pagar en efectivo' },
 ];
 
