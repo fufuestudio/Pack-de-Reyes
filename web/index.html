@@ -157,14 +157,25 @@
           <label><input type="radio" name="genero" value="nino"> Niño</label>
         </div>
         <div class="foto-campo">
-          <p class="foto-titulo">Foto de tu peque <small>(opcional)</small></p>
+          <p class="foto-titulo">Foto principal <small>(opcional)</small></p>
           <input type="file" accept="image/*" id="foto-input" hidden>
           <label for="foto-input" class="btn btn-linea" id="foto-boton">📷 Añadir su foto</label>
           <div class="foto-fila">
-            <img id="foto-mini" class="foto-mini" alt="Foto de tu peque" hidden>
-            <button type="button" class="enlace" id="foto-quitar" hidden>Quitar foto</button>
+            <span id="foto-mini" class="foto-mini-caja" hidden></span>
+            <button type="button" class="enlace" id="foto-ajustar" hidden>Ajustar</button>
+            <button type="button" class="enlace" id="foto-quitar" hidden>Quitar</button>
           </div>
-          <small class="ayuda">Aparecerá en la página del título y junto a su corona.</small>
+          <small class="ayuda">Aparecerá en la página del título.</small>
+          <div class="foto-extra" id="foto2-bloque" hidden>
+            <p class="foto-titulo">Otra foto para la página de su corona <small>(opcional; si no, usamos la misma)</small></p>
+            <input type="file" accept="image/*" id="foto2-input" hidden>
+            <label for="foto2-input" class="btn btn-linea" id="foto2-boton">📷 Añadir otra foto</label>
+            <div class="foto-fila">
+              <span id="foto2-mini" class="foto-mini-caja" hidden></span>
+              <button type="button" class="enlace" id="foto2-ajustar" hidden>Ajustar</button>
+              <button type="button" class="enlace" id="foto2-quitar" hidden>Quitar</button>
+            </div>
+          </div>
         </div>
         <div class="privacidad" id="foto-privacidad" hidden>
           <h4>Tu foto, en buenas manos</h4>
@@ -226,6 +237,17 @@
     </footer>
   </section>
 
+  <div class="editor-foto" id="editor-foto" role="dialog" aria-modal="true" aria-labelledby="editor-titulo" hidden>
+    <div class="editor-tarjeta">
+      <h3 id="editor-titulo">Ajusta su foto</h3>
+      <p>Arrastra para centrar su cara y usa la barra para acercar.</p>
+      <div class="editor-circulo" id="editor-circulo"></div>
+      <label class="editor-zoom">Zoom
+        <input type="range" id="editor-zoom" min="1" max="3" step="0.01" value="1">
+      </label>
+      <button type="button" class="btn btn-oro" id="editor-listo">Listo</button>
+    </div>
+  </div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

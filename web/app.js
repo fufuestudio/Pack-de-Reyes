@@ -307,17 +307,87 @@ function pintaDatos() {
   avisoNombre();
   pintaFoto();
 }
+const RECORTE0 = { x: 50, y: 50, zoom: 1 };
+const recorteDe = (r) => ({ ...RECORTE0, ...(r || {}) });
+const estiloImg = (r) => {
+  const { x, y, zoom } = recorteDe(r);
+  return `width:100%;height:100%;display:block;object-fit:cover;object-position:${x}% ${y}%;transform:scale(${zoom});transform-origin:${x}% ${y}%`;
+};
+// Foto redonda con su encuadre; la misma en el formulario, el libro y el resumen
+function htmlFoto(dataUrl, recorte, clase, estilo) {
+  return `<div class="${clase}" style="overflow:hidden;border-radius:50%;${estilo || ''}"><img src="${esc(dataUrl)}" alt="" style="${estiloImg(recorte)}"></div>`;
+}
+// Las dos fotos posibles de cada niño
+const FOTOS = [
+  { foto: 'foto', rec: 'fotoRecorte', id: 'foto', textoAnadir: '📷 Añadir su foto', textoCambiar: '📷 Cambiar su foto' },
+  { foto: 'foto2', rec: 'foto2Recorte', id: 'foto2', textoAnadir: '📷 Añadir otra foto', textoCambiar: '📷 Cambiar esta foto' },
+];
 function pintaFoto() {
   const n = ninoActual();
-  const hay = !!n.foto;
-  const mini = $('#foto-mini');
-  if (hay) mini.src = n.foto; else mini.removeAttribute('src');
-  mini.hidden = !hay;
-  $('#foto-quitar').hidden = !hay;
-  $('#foto-privacidad').hidden = !hay;
+  FOTOS.forEach((f) => {
+    const hay = !!n[f.foto];
+    const mini = $(`#${f.id}-mini`);
+    mini.innerHTML = hay ? htmlFoto(n[f.foto], n[f.rec], 'foto-mini', '') : '';
+    mini.hidden = !hay;
+    $(`#${f.id}-quitar`).hidden = !hay;
+    $(`#${f.id}-ajustar`).hidden = !hay;
+    $(`#${f.id}-boton`).textContent = hay ? f.textoCambiar : f.textoAnadir;
+  });
+  $('#foto2-bloque').hidden = !n.foto;
+  $('#foto-privacidad').hidden = !n.foto;
   $('#foto-consentimiento').checked = !!n.fotoOk;
-  $('#foto-boton').textContent = hay ? '📷 Cambiar su foto' : '📷 Añadir su foto';
 }
+
+// ---------- Editor de encuadre ----------
+let edicion = null; // { f, rec }
+const circuloEditor = $('#editor-circulo');
+function abreEditor(f) {
+  const n = ninoActual();
+  if (!n[f.foto]) return;
+  edicion = { f, rec: recorteDe(n[f.rec]) };
+  circuloEditor.innerHTML = htmlFoto(n[f.foto], edicion.rec, 'foto-redonda', 'width:100%;height:100%');
+  $('#editor-zoom').value = edicion.rec.zoom;
+  $('#editor-foto').hidden = false;
+  $('#editor-listo').focus();
+}
+const pintaEditor = () => { const im = circuloEditor.querySelector('img'); if (im && edicion) im.style.cssText = estiloImg(edicion.rec); };
+const limita = (v) => Math.max(0, Math.min(100, v));
+let arrastre = null;
+circuloEditor.addEventListener('pointerdown', (e) => {
+  if (!edicion) return;
+  arrastre = { id: e.pointerId, px: e.clientX, py: e.clientY };
+  circuloEditor.setPointerCapture?.(e.pointerId);
+  e.preventDefault();
+});
+circuloEditor.addEventListener('pointermove', (e) => {
+  if (!arrastre || e.pointerId !== arrastre.id || !edicion) return;
+  const lado = circuloEditor.getBoundingClientRect().width || 1;
+  const r = edicion.rec;
+  r.x = limita(r.x - ((e.clientX - arrastre.px) / lado) * 100 / r.zoom);
+  r.y = limita(r.y - ((e.clientY - arrastre.py) / lado) * 100 / r.zoom);
+  arrastre.px = e.clientX; arrastre.py = e.clientY;
+  pintaEditor();
+});
+const sueltaArrastre = (e) => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; };
+circuloEditor.addEventListener('pointerup', sueltaArrastre);
+circuloEditor.addEventListener('pointercancel', sueltaArrastre);
+$('#editor-zoom').addEventListener('input', (e) => {
+  if (!edicion) return;
+  edicion.rec.zoom = Math.max(1, Math.min(3, parseFloat(e.target.value) || 1));
+  pintaEditor();
+});
+function cierraEditor() {
+  if (!edicion) return;
+  const n = ninoActual(), r = edicion.rec;
+  n[edicion.f.rec] = { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, zoom: Math.round(r.zoom * 100) / 100 };
+  edicion = null; arrastre = null;
+  $('#editor-foto').hidden = true;
+  try { guarda(); } catch { /* nada */ }
+  pintaFoto(); pintaLibro();
+}
+$('#editor-listo').addEventListener('click', cierraEditor);
+$('#editor-foto').addEventListener('click', (e) => { if (e.target.id === 'editor-foto') cierraEditor(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && edicion) cierraEditor(); });
 function redimensionaFoto(archivo) {
   return new Promise((ok, ko) => {
     const url = URL.createObjectURL(archivo);
@@ -337,25 +407,31 @@ function redimensionaFoto(archivo) {
     im.src = url;
   });
 }
-$('#foto-input').addEventListener('change', async (e) => {
-  const input = e.target, archivo = input.files?.[0];
-  if (!archivo) return;
-  const n = ninoActual();
-  try {
-    n.foto = await redimensionaFoto(archivo);
-    n.fotoOk = false;
-    try { guarda(); } catch { /* localStorage lleno: la foto queda solo en memoria */ }
+FOTOS.forEach((f) => {
+  $(`#${f.id}-input`).addEventListener('change', async (e) => {
+    const input = e.target, archivo = input.files?.[0];
+    if (!archivo) return;
+    const n = ninoActual();
+    try {
+      n[f.foto] = await redimensionaFoto(archivo);
+      n[f.rec] = { ...RECORTE0 };
+      if (f.foto === 'foto') n.fotoOk = false;
+      try { guarda(); } catch { /* localStorage lleno: la foto queda solo en memoria */ }
+      limpiaError(); pintaFoto(); pintaLibro();
+      abreEditor(f);
+    } catch {
+      muestraError('No hemos podido leer esa foto. Prueba con otra imagen.');
+    }
+    input.value = '';
+  });
+  $(`#${f.id}-ajustar`).addEventListener('click', () => abreEditor(f));
+  $(`#${f.id}-quitar`).addEventListener('click', () => {
+    const n = ninoActual();
+    delete n[f.foto]; delete n[f.rec];
+    if (f.foto === 'foto') { delete n.foto2; delete n.foto2Recorte; delete n.fotoOk; }
+    try { guarda(); } catch { /* nada */ }
     limpiaError(); pintaFoto(); pintaLibro();
-  } catch {
-    muestraError('No hemos podido leer esa foto. Prueba con otra imagen.');
-  }
-  input.value = '';
-});
-$('#foto-quitar').addEventListener('click', () => {
-  const n = ninoActual();
-  delete n.foto; delete n.fotoOk;
-  try { guarda(); } catch { /* nada */ }
-  limpiaError(); pintaFoto(); pintaLibro();
+  });
 });
 $('#foto-consentimiento').addEventListener('change', (e) => {
   ninoActual().fotoOk = e.target.checked;
@@ -365,7 +441,7 @@ $('#foto-consentimiento').addEventListener('change', (e) => {
 });
 formDatos.addEventListener('input', (e) => {
   const n = ninoActual(), t = e.target;
-  if (t.id === 'foto-input' || t.id === 'foto-consentimiento') return;
+  if (t.id === 'foto-input' || t.id === 'foto2-input' || t.id === 'foto-consentimiento') return;
   if (t.name === 'nombre') { n.nombre = t.value.replace(/\s+/g, ' ').replace(/^\s/, ''); avisoNombre(); pintaLibro(); }
   else if (t.name === 'apellidos') n.apellidos = t.value;
   else if (t.name === 'genero') n.genero = t.value;
@@ -516,6 +592,7 @@ function pintaLibro() {
       </div></div>`;
   } else {
     const pg = paginas[p - 1];
+    const tituloConFoto = !!n.foto && pg.huecos.some((hu) => hu.tipo === 'titulo');
     const huecos = pg.huecos.map((hu) => {
       const caja = `left:${hu.x}%;top:${hu.y}%;width:${hu.w}%;height:${hu.h}%`;
       if (hu.tipo === 'corona') return `<div class="hueco hueco-corona" style="${caja}">${ilustracionCorona(n)}</div>`;
@@ -530,14 +607,15 @@ function pintaLibro() {
         }
         return `<div class="hueco" style="${caja};transform:rotate(${hu.giro || 0}deg)">${ilustracionCorona(quien, { anio: CONFIG.anio + (hu.anio || 0), sinAdornos: true, giro: 0 })}</div>`;
       }
-      return `<div class="libro-cartel" style="${caja}"><img src="${esc(pg.subtitulo)}" alt="" style="height:${pg.subAlto}%">${svgNombre(nombre)}</div>`;
+      const cajaTitulo = tituloConFoto ? `left:24%;top:53%;width:52%;height:${hu.h * 0.58}%` : caja;
+      return `<div class="libro-cartel" style="${cajaTitulo}"><img src="${esc(pg.subtitulo)}" alt="" style="height:${pg.subAlto}%">${svgNombre(nombre)}</div>`;
     }).join('');
     const textos = pg.textos.map((t) => `<div class="texto-libro${t.serif ? ' serif' : ''}${t.fino ? ' fino' : ''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;min-height:${t.h}%;font-size:${t.tam}cqw">${rellena(t.texto, vars)}</div>`).join('');
     let fotos = '';
-    if (n.foto) {
-      const marco = (caja) => `<div class="foto-libro" style="${caja}"><img src="${n.foto}" alt=""></div>`;
-      if (pg.huecos.some((hu) => hu.tipo === 'titulo')) fotos += marco('left:38%;top:5%;width:24%');
-      if (pg.huecos.some((hu) => hu.tipo === 'corona')) fotos += marco('left:6%;top:33%;width:21%');
+    if (tituloConFoto) fotos += htmlFoto(n.foto, n.fotoRecorte, 'foto-libro', 'left:28%;top:5%;width:44%');
+    if (n.foto && pg.huecos.some((hu) => hu.tipo === 'corona')) {
+      const url = n.foto2 || n.foto, rec = n.foto2 ? n.foto2Recorte : n.fotoRecorte;
+      fotos += htmlFoto(url, rec, 'foto-libro', 'left:6%;top:33%;width:21%');
     }
     libro.innerHTML = `<div class="libro-real"><img src="${esc(pg.img)}" alt="">${huecos}${fotos}${textos}
       ${pg.ejemplo ? '<span class="sello-ejemplo">Ilustración de ejemplo</span>' : ''}</div>`;
@@ -763,17 +841,21 @@ function pedido() {
         logro: n.logro === 'propio' ? `Personalizado: ${n.logroTexto.trim()}` : `Luz ${l.luz.toLowerCase()} — ${l.resumen}`,
         colorCorona: l.color, disenoCorona: DISENOS_CORONA.find((d) => d.id === n.diseno)?.nombre,
         historia: HISTORIAS[claves[i]].titulo({ nombre: n.nombre.trim() }),
-        foto: n.foto ? 'sí' : 'no',
+        foto: n.foto ? (n.foto2 ? 'sí (2 fotos)' : 'sí') : 'no',
       };
     }),
     envio: { ...estado.envio, urgente: !!estado.envio.urgente },
   };
 }
 function fotosDelPedido() {
-  return estado.ninos
-    .map((n, i) => ({ nino: i, nombre: n.nombre.trim(), dataUrl: n.foto, ok: n.fotoOk }))
-    .filter((f) => f.dataUrl && f.ok)
-    .map(({ nino, nombre, dataUrl }) => ({ nino, nombre, dataUrl }));
+  const lista = [];
+  estado.ninos.forEach((n, i) => {
+    if (!n.foto || !n.fotoOk) return;
+    const nombre = n.nombre.trim();
+    lista.push({ nino: i, nombre: `${nombre} (título)`, tipo: 'titulo', dataUrl: n.foto, recorte: recorteDe(n.fotoRecorte) });
+    if (n.foto2) lista.push({ nino: i, nombre: `${nombre} (corona)`, tipo: 'corona', dataUrl: n.foto2, recorte: recorteDe(n.foto2Recorte) });
+  });
+  return lista;
 }
 function textoPedido(p, codigo) {
   const l = [`Pedido Pack de Reyes ${p.anio}${codigo ? ' · ' + codigo : ''}`, p.pack, ''];
@@ -801,7 +883,7 @@ function pintaResumen() {
         <dt>Logro</dt><dd>${esc(n.logro)}</dd>
         <dt>Corona</dt><dd>${esc(n.disenoCorona)} · ${esc(n.colorCorona)}</dd>
         <dt>Libro</dt><dd>${esc(n.historia)}</dd>
-        <dt>Foto</dt><dd>${estado.ninos[i].foto ? `Sí <img class="resumen-foto" src="${estado.ninos[i].foto}" alt="">` : 'No'}</dd>
+        <dt>Foto</dt><dd>${estado.ninos[i].foto ? `${n.foto.startsWith('sí (2') ? 'Sí (2 fotos)' : 'Sí'} ${htmlFoto(estado.ninos[i].foto, estado.ninos[i].fotoRecorte, 'resumen-foto', '')}${estado.ninos[i].foto2 ? htmlFoto(estado.ninos[i].foto2, estado.ninos[i].foto2Recorte, 'resumen-foto', '') : ''}` : 'No'}</dd>
       </dl></div>`).join('') + `
     <div class="tarjeta">
       <div class="tarjeta-cab"><h3>Envío</h3><button type="button" class="enlace" data-editar="${lista.findIndex((x) => x.id === 'envio')}">Cambiar</button></div>

@@ -53,10 +53,12 @@ function doPost(e) {
       const base64 = String(f.dataUrl).split(',')[1];
       const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', `${p.codigo} - ${f.nombre}.jpg`);
       const archivo = carpeta.createFile(blob);
-      archivo.setDescription(`Pedido ${p.codigo} · borrar 30 días después de la entrega`);
-      enlacesFoto[f.nino] = archivo.getUrl();
+      const r = f.recorte;
+      const encuadre = r ? ` · encuadre x=${r.x}% y=${r.y}% zoom=${r.zoom}` : '';
+      archivo.setDescription(`Pedido ${p.codigo} · borrar 30 días después de la entrega${encuadre}`);
+      enlacesFoto[f.nino] = (enlacesFoto[f.nino] ? enlacesFoto[f.nino] + '\n' : '') + (f.tipo === 'corona' ? 'Corona: ' : 'Título: ') + archivo.getUrl();
     } catch (err) {
-      enlacesFoto[f.nino] = 'Error al guardar foto';
+      enlacesFoto[f.nino] = (enlacesFoto[f.nino] ? enlacesFoto[f.nino] + '\n' : '') + (f.tipo === 'corona' ? 'Corona: ' : 'Título: ') + 'Error al guardar foto';
     }
   });
 
