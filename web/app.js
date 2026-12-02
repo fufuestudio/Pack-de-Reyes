@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import opentype from 'opentype.js';
 import { generaCorona, aSTL, caracterDisponible, perfilesCorona } from './lib/crown.mjs';
 import { svgCoronaIlustrada } from './lib/ilustracion.js';
-import { CONFIG, PACKS, LOGROS, COLORES, DISENOS_CORONA, MAX_LETRAS_NOMBRE, CERTIFICADO_DORSO } from './catalogo.js';
+import { CONFIG, PACKS, ENVIOS, PAGO, LOGROS, COLORES, DISENOS_CORONA, MAX_LETRAS_NOMBRE, CERTIFICADO_DORSO } from './catalogo.js';
 import { HISTORIAS, historiasDelPack } from './historias.js';
 import { svgNombre } from './lib/titulo.js';
 import { NARRADORA } from './narradora.js';
@@ -11,6 +11,7 @@ import { NARRADORA } from './narradora.js';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dinero = (n) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${CONFIG.moneda}`;
 const MODO_TALLER = new URLSearchParams(location.search).has('taller');
 const CLAVE = `fufu-pack-reyes-${CONFIG.anio}-v2`;
 
@@ -23,9 +24,25 @@ try {
   const g = JSON.parse(localStorage.getItem(CLAVE) || 'null');
   if (g && typeof g === 'object') estado = { ...estado, ...g, enviado: null, idx: g.enviado ? 0 : (g.idx || 0) };
 } catch { /* sin almacenamiento */ }
+// Migra pedidos guardados con la casilla antigua «urgente»
+if (estado.envio && !estado.envio.modalidad && estado.envio.urgente) estado.envio.modalidad = 'urgente';
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch { /* nada */ } };
 
 const packActual = () => PACKS.find((p) => p.id === estado.pack);
+
+// Fechas, modalidades y totales
+const fechaDe = (iso) => new Date(iso + 'T00:00:00');
+const fmtFecha = (d) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+const hoy0 = () => { const h = new Date(); h.setHours(0, 0, 0, 0); return h; };
+const envioDe = (id) => ENVIOS.find((e) => e.id === id);
+const envioCerrado = (id) => (id === 'normal' && hoy0() > fechaDe(CONFIG.fechaLimite)) || (id === 'urgente' && hoy0() > fechaDe(CONFIG.fechaLimiteUrgente));
+const detalleEnvio = (e) => e.detalle.replaceAll('{fechaLimite}', fmtFecha(fechaDe(CONFIG.fechaLimite))).replaceAll('{fechaLimiteUrgente}', fmtFecha(fechaDe(CONFIG.fechaLimiteUrgente)));
+const modalidadActual = () => (estado.envio.modalidad && envioDe(estado.envio.modalidad)) || null;
+const importes = () => {
+  const pack = packActual()?.precio ?? 0;
+  const envio = modalidadActual()?.precio ?? 0;
+  return { pack, envio, total: Math.round((pack + envio) * 100) / 100 };
+};
 const logroDe = (n) => {
   if (!n) return null;
   if (n.logro === 'propio') {
@@ -72,8 +89,10 @@ function pintaPlazo() {
   }
   $('#plazo').innerHTML = html;
   $('#plazo-mini').textContent = mini;
-  $('#fecha-urgente').textContent = fmt(urg);
   $('#anio-pie').textContent = CONFIG.anio;
+  const precios = PACKS.filter((p) => p.disponible && p.precio != null).map((p) => p.precio);
+  const desde = $('#desde-precio');
+  if (desde && precios.length) { desde.innerHTML = `Desde <strong>${dinero(Math.min(...precios)).replace(',00', '')}</strong>`; desde.hidden = false; }
 }
 
 function preparaCarrusel() {
@@ -397,7 +416,7 @@ function pintaPacks() {
       <span>
         <span class="titulo">${esc(p.titulo)}</span>
         <span class="sub">${p.ninos === 1 ? 'Corona, libro, certificado, carta y pegatinas' : `${p.ninos} coronas, ${p.ninos} libros que se leen juntos, ${p.ninos} certificados, cartas y pegatinas`}</span>
-        ${p.precio != null ? `<span class="precio">${p.precio} ${CONFIG.moneda}</span>` : ''}
+        ${p.precio != null ? `<span class="precio">${dinero(p.precio)}</span>` : ''}
       </span>
     </button>`).join('');
 }
@@ -926,16 +945,48 @@ $('#descargar-stl').addEventListener('click', () => {
 //  Envío
 // =====================================================================
 const envioForm = $('#envio-form');
+const CAMPOS_DIRECCION = ['direccion', 'cp', 'ciudad'];
+function aplicaModalidad() {
+  const val = estado.envio.modalidad === 'valladolid';
+  $('#envio-direccion').hidden = val;
+  for (const n of CAMPOS_DIRECCION) envioForm.elements[n].required = !val;
+  if (val && !(estado.envio.ciudad || '').trim()) { estado.envio.ciudad = 'Valladolid'; envioForm.elements.ciudad.value = 'Valladolid'; }
+  estado.envio.urgente = estado.envio.modalidad === 'urgente';
+}
+function pintaModalidades() {
+  $('#envio-opciones').innerHTML = ENVIOS.map((e) => {
+    const cerrado = envioCerrado(e.id);
+    return `<button type="button" class="opcion modalidad" data-modalidad="${e.id}" aria-pressed="${estado.envio.modalidad === e.id}" ${cerrado ? 'disabled' : ''}>
+      <span class="titulo">${esc(e.nombre)}</span>
+      <span class="precio">${e.precio ? dinero(e.precio) : 'Gratis'}</span>
+      <span class="sub">${cerrado ? 'Plazo terminado' : esc(detalleEnvio(e))}</span>
+    </button>`;
+  }).join('');
+}
 function pintaEnvio() {
+  if (estado.envio.modalidad && envioCerrado(estado.envio.modalidad)) estado.envio.modalidad = '';
+  if (!estado.envio.modalidad) {
+    const libre = ENVIOS.find((e) => !envioCerrado(e.id));
+    estado.envio.modalidad = libre ? libre.id : 'valladolid';
+  }
   for (const el of envioForm.elements) {
     if (!el.name) continue;
-    if (el.type === 'checkbox') el.checked = !!estado.envio[el.name];
-    else el.value = estado.envio[el.name] || '';
+    el.value = estado.envio[el.name] || '';
   }
+  pintaModalidades();
+  aplicaModalidad();
+  guarda();
 }
+$('#envio-opciones').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-modalidad]');
+  if (!b || b.disabled) return;
+  estado.envio.modalidad = b.dataset.modalidad;
+  pintaModalidades(); aplicaModalidad(); guarda(); limpiaError();
+});
 envioForm.addEventListener('input', (e) => {
   const t = e.target;
-  estado.envio[t.name] = t.type === 'checkbox' ? t.checked : t.value;
+  if (!t.name) return;
+  estado.envio[t.name] = t.value;
   t.setAttribute('aria-invalid', 'false');
   guarda(); limpiaError();
 });
@@ -959,7 +1010,13 @@ function pedido() {
         foto: n.foto ? (n.foto2 ? 'sí (2 fotos)' : 'sí') : 'no',
       };
     }),
-    envio: { ...estado.envio, urgente: !!estado.envio.urgente },
+    envio: (() => {
+      const m = modalidadActual(), ent = m?.id === 'valladolid';
+      return { ...estado.envio, modalidad: m?.nombre || '', urgente: m?.id === 'urgente', enMano: ent, ciudad: ent && !(estado.envio.ciudad || '').trim() ? 'Valladolid' : estado.envio.ciudad };
+    })(),
+    precioPack: importes().pack,
+    precioEnvio: importes().envio,
+    total: importes().total,
   };
 }
 function fotosDelPedido() {
@@ -982,8 +1039,8 @@ function textoPedido(p, codigo) {
     l.push(`   Foto: ${n.foto}`);
   });
   const e = p.envio;
-  l.push('', `Envío: ${e.nombre}`, `${e.direccion}, ${e.cp} ${e.ciudad}${e.provincia ? ' (' + e.provincia + ')' : ''}`, `Tel: ${e.telefono} · ${e.email}`);
-  if (e.urgente) l.push('Envío URGENTE');
+  l.push('', `Para: ${e.nombre}`, e.enMano ? `Entrega en mano en ${e.ciudad || 'Valladolid'}` : `${e.direccion}, ${e.cp} ${e.ciudad}${e.provincia ? ' (' + e.provincia + ')' : ''}`, `Tel: ${e.telefono} · ${e.email}`);
+  l.push(`Envío: ${e.modalidad} (${dinero(p.precioEnvio)})`, `Pack: ${dinero(p.precioPack)}`, `TOTAL: ${dinero(p.total)}`);
   if (e.notas) l.push(`Notas: ${e.notas}`);
   return l.join('\n');
 }
@@ -1004,11 +1061,16 @@ function pintaResumen() {
       <div class="tarjeta-cab"><h3>Envío</h3><button type="button" class="enlace" data-editar="${lista.findIndex((x) => x.id === 'envio')}">Cambiar</button></div>
       <dl>
         <dt>Para</dt><dd>${esc(p.envio.nombre)}</dd>
-        <dt>Dirección</dt><dd>${esc(p.envio.direccion)}, ${esc(p.envio.cp)} ${esc(p.envio.ciudad)}</dd>
+        <dt>Dirección</dt><dd>${p.envio.enMano ? `Entrega en mano en ${esc(p.envio.ciudad || 'Valladolid')}` : `${esc(p.envio.direccion)}, ${esc(p.envio.cp)} ${esc(p.envio.ciudad)}`}</dd>
         <dt>Contacto</dt><dd>${esc(p.envio.telefono)} · ${esc(p.envio.email)}</dd>
-        <dt>Urgente</dt><dd>${p.envio.urgente ? 'Sí' : 'No'}</dd>
+        <dt>Modalidad</dt><dd>${esc(p.envio.modalidad)}</dd>
         ${p.envio.notas ? `<dt>Notas</dt><dd>${esc(p.envio.notas)}</dd>` : ''}
-      </dl></div>`;
+      </dl></div>
+    <div class="importe" aria-label="Importe">
+      <div class="linea"><span>${esc(packActual()?.titulo || 'Pack')}</span><span>${dinero(p.precioPack)}</span></div>
+      <div class="linea"><span>${esc(p.envio.modalidad)}</span><span>${p.precioEnvio ? dinero(p.precioEnvio) : 'Gratis'}</span></div>
+      <div class="linea total"><span>Total</span><span>${dinero(p.total)}</span></div>
+    </div>`;
   pintaEnviar();
 }
 $('#resumen').addEventListener('click', (e) => {
@@ -1019,15 +1081,17 @@ function pintaEnviar() {
   const z = $('#enviar');
   if (estado.enviado) {
     const { codigo, via } = estado.enviado;
+    const imp = importes(), enMano = estado.envio.modalidad === 'valladolid';
     const extra = via === 'instagram'
       ? `<p>Hemos copiado tu pedido. <b>Pégalo en el chat de Instagram</b> de @${esc(CONFIG.instagram)} y envíalo.</p>
          <p><a class="btn btn-linea" href="https://ig.me/m/${encodeURIComponent(CONFIG.instagram)}" target="_blank" rel="noopener">Abrir Instagram otra vez</a></p>`
       : via === 'email'
         ? `<p>Se ha abierto tu correo con el pedido. <b>No olvides pulsar enviar.</b> Si no se abrió, escríbenos a <a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a> con tu código.</p>`
-        : '<p>Te escribiremos para confirmar el pago y la fecha de envío.</p>';
+        : '';
     const pideFoto = !CONFIG.urlPedidos && estado.ninos.some((n) => n.foto)
       ? '<p>Como último paso, envíanos la foto de tu peque respondiendo al email con el que confirmaremos tu pedido.</p>' : '';
-    z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${extra}${pideFoto}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
+    const pago = `<p><b>Total a pagar: ${dinero(imp.total)}.</b> Puedes pagar por ${esc(PAGO.metodos)}${PAGO.efectivoSoloValladolid && enMano ? ' o en efectivo al recogerlo, si es Valladolid' : ''}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
+    z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${pago}${extra}${pideFoto}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
     return;
   }
   const b = [];

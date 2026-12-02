@@ -21,13 +21,21 @@ export const CONFIG = {
 
 // Packs disponibles. precio: null = no se muestra precio.
 export const PACKS = [
-  { id: 'uno', ninos: 1, titulo: 'Pack para un niño o niña', precio: null, disponible: true, imagen: 'img/pack-uno.webp' },
-  { id: 'dos', ninos: 2, titulo: 'Pack hermanos (2)', precio: null, disponible: true, imagen: 'img/pack-hermanos.webp' },
+  { id: 'uno', ninos: 1, titulo: 'Pack para un niño o niña', precio: 25, disponible: true, imagen: 'img/pack-uno.webp' },
+  { id: 'dos', ninos: 2, titulo: 'Pack hermanos (2)', precio: 35, disponible: true, imagen: 'img/pack-hermanos.webp' },
   { id: 'tres', ninos: 3, titulo: 'Pack hermanos (3)', precio: null, disponible: false, nota: 'Próximamente', imagen: 'img/pack-hermanos.webp' },
 ];
 
+// Modalidades de envío. {fechaLimite} y {fechaLimiteUrgente} se sustituyen por la fecha de CONFIG.
+export const ENVIOS = [
+  { id: 'normal', nombre: 'Envío normal por Correos', precio: 4.95, detalle: 'Pedidos hasta el {fechaLimite}' },
+  { id: 'urgente', nombre: 'Envío urgente por Correos', precio: 7.95, detalle: 'Pedidos hasta el {fechaLimiteUrgente}' },
+  { id: 'valladolid', nombre: 'Entrega en mano en Valladolid', precio: 0, detalle: 'Se puede pagar en efectivo' },
+];
+
+export const PAGO = { metodos: 'Bizum o transferencia', efectivoSoloValladolid: true };
+
 // Cada logro es una "luz" que los Reyes ven en el Gran Libro. El color de la luz es el color de la corona.
-// propuesta: true = texto nuevo sugerido, todavía no está en tus libros (revísalo).
 export const LOGROS = [
   {
     id: 'dorada', luz: 'DORADA', color: 'Amarillo', hex: '#F2B632',
@@ -45,28 +53,44 @@ export const LOGROS = [
     texto: 'Tranquila como el mar en calma. Significa que su bondad y su buen comportamiento han sido un ejemplo para todos.',
     certificado: {
       antes: 'Hacemos entrega de este distintivo especial a',
-      despues: ', por su fuerza interior, su paciencia y su capacidad de seguir adelante incluso cuando el camino se vuelve difícil.\n\nLa corona azul es el símbolo de su resiliencia, de su tranquilidad y de ese corazón firme que sabe que cada día es una nueva oportunidad.\n\nQue su calma siga transformando el mundo. Gracias por enseñarnos que la verdadera fuerza también puede ser silenciosa.',
+      despues: ', por su bondad, su calma y el buen ejemplo que ha sido para todos este año.\n\nLa Corona Azul es el símbolo de un corazón sereno y amable: el de quien escucha, respeta, comparte y hace que todo a su alrededor sea un poco más tranquilo y feliz.\n\nQue tu bondad siga iluminando a quienes te rodean. Gracias por recordarnos que ser buena persona es el mayor de los logros.',
     },
   },
   {
-    id: 'roja', luz: 'ROJA', color: 'Rojo', hex: '#C8323C', propuesta: true,
+    id: 'roja', luz: 'ROJA', color: 'Rojo', hex: '#C8323C',
     resumen: 'Valentía y superar los miedos',
     texto: 'Cálida como el fuego del hogar. Significa que ha sido muy valiente y se ha atrevido a enfrentarse a sus miedos.',
+    certificado: {
+      antes: 'Hacemos entrega de esta Corona Roja a',
+      despues: ', por la valentía con la que ha afrontado sus miedos este año.\n\nLa Corona Roja es el símbolo de un corazón valiente: el de quien tiembla un poquito, respira hondo y da el paso igualmente.\n\nQue ese fuego te acompañe siempre y te recuerde que eres capaz de mucho más de lo que imaginas.',
+    },
   },
   {
-    id: 'verde', luz: 'VERDE', color: 'Verde', hex: '#3E9B5A', propuesta: true,
+    id: 'verde', luz: 'VERDE', color: 'Verde', hex: '#3E9B5A',
     resumen: 'Esfuerzo y aprender cosas nuevas',
     texto: 'Fuerte como un árbol que no para de crecer. Significa que se ha esforzado muchísimo y ha aprendido cosas nuevas cada día.',
+    certificado: {
+      antes: 'Hacemos entrega de esta Corona Verde a',
+      despues: ', por su esfuerzo constante y sus ganas de aprender.\n\nLa Corona Verde es el símbolo de quien crece cada día como un árbol fuerte: paso a paso, sin rendirse, aprendiendo de cada intento.\n\nQue nunca te falten las ganas de seguir creciendo.',
+    },
   },
   {
-    id: 'rosa', luz: 'ROSA', color: 'Rosa', hex: '#E58BB0', propuesta: true,
+    id: 'rosa', luz: 'ROSA', color: 'Rosa', hex: '#E58BB0',
     resumen: 'Cariño y ayudar a los demás',
     texto: 'Suave como un abrazo. Significa que ha cuidado y ayudado a los demás con muchísimo cariño.',
+    certificado: {
+      antes: 'Hacemos entrega de esta Corona Rosa a',
+      despues: ', por el cariño con el que ha cuidado y ayudado a los demás.\n\nLa Corona Rosa es el símbolo de un corazón generoso: el de quien presta su mano, comparte lo que tiene y regala abrazos cuando más se necesitan.\n\nQue tu ternura siga haciendo del mundo un lugar mejor.',
+    },
   },
   {
-    id: 'morada', luz: 'MORADA', color: 'Morado', hex: '#7A4FA3', propuesta: true,
+    id: 'morada', luz: 'MORADA', color: 'Morado', hex: '#7A4FA3',
     resumen: 'Paciencia y superar retos difíciles',
     texto: 'Profunda como el cielo de la noche de Reyes. Significa que ha superado retos difíciles con mucha paciencia y fuerza interior.',
+    certificado: {
+      antes: 'Hacemos entrega de esta Corona Morada a',
+      despues: ', por la paciencia y la fuerza interior con la que ha superado los retos más difíciles.\n\nLa Corona Morada es el símbolo de quien no se rinde: de quien lo intenta una y otra vez y sale adelante con calma.\n\nQue esa fuerza te acompañe en cada nuevo camino.',
+    },
   },
 ];
 

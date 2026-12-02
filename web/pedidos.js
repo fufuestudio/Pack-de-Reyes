@@ -18,35 +18,41 @@ let busqueda = '';
 const abiertos = new Set();
 let avisoTimer;
 
+// Importe en formato es-ES: 29,95 €
+function dineroTxt(v) {
+  if (v === '' || v == null) return '';
+  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d,.-]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : String(v);
+}
+
 // ---------- Datos de demostración ----------
 function datosDemo() {
   const d = (dias) => new Date(Date.now() - dias * 864e5).toISOString();
   const base = (id, dias, cli, email, tel, pack, estado, ninos, extra = {}) => ninos.map((n) => ({
     'Fecha': d(dias), 'Código': id, 'Pack': pack, 'Niño': n[0], 'Apellidos': n[1], 'Niño/niña': n[2], 'Logro': n[3],
     'Color corona': n[4], 'Diseño corona': n[5], 'Libro': n[6], 'Cliente': cli, 'Email': email, 'Teléfono': tel,
-    'Dirección': extra.dir || 'Calle de Alcalá 123, 2.º B', 'CP': extra.cp || '28009', 'Ciudad': extra.ciudad || 'Madrid',
-    'Provincia': extra.prov || 'Madrid', 'Urgente': extra.urgente ? 'Sí' : 'No', 'Notas': extra.notas || '',
+    'Dirección': extra.dir ?? 'Calle de Alcalá 123, 2.º B', 'CP': extra.cp ?? '28009', 'Ciudad': extra.ciudad || 'Madrid',
+    'Provincia': extra.prov ?? 'Madrid', 'Urgente': extra.envio === 'Envío urgente por Correos' ? 'Sí' : 'No', 'Envío': extra.envio || 'Envío normal por Correos', 'Notas': extra.notas || '',
     'Foto': n[7] || '', 'Estado': estado, 'Notas internas': extra.interna || '', 'Total': extra.total,
   }));
   return [
     ...base('FUFU-26-A1B2', 0.2, 'Laura Martín', 'laura@ejemplo.es', '612 34 56 78', 'Pack Reyes · 1 niño', 'Pendiente de pago',
-      [['Lucía', 'Pérez Gómez', 'niña', 'Luz amable — ayuda a los demás', 'Dorado', 'Clásica', 'El camino de la estrella', 'Título: https://drive.google.com/file/d/ejemplo1\nCorona: https://drive.google.com/file/d/ejemplo2']], { total: '34 €' }),
+      [['Lucía', 'Pérez Gómez', 'niña', 'Luz amable — ayuda a los demás', 'Dorado', 'Clásica', 'El camino de la estrella', 'Título: https://drive.google.com/file/d/ejemplo1\nCorona: https://drive.google.com/file/d/ejemplo2']], { total: 29.95 }),
     ...base('FUFU-26-C3D4', 1, 'Javier Ruiz', 'javier.ruiz@ejemplo.es', '+34 699 11 22 33', 'Pack Reyes · 2 niños', 'Pagado',
       [['Mateo', 'Ruiz Soto', 'niño', 'Luz valiente — superó el miedo a la oscuridad', 'Azul', 'Estrellas', 'El pastor y la luz'],
         ['Valeria', 'Ruiz Soto', 'niña', 'Personalizado: aprendió a nadar', 'Rojo', 'Flores', 'La noche de los regalos']],
-      { total: '58 €', urgente: true, dir: 'Avenida de la Constitución 8', cp: '41004', ciudad: 'Sevilla', prov: 'Sevilla', notas: 'Llamar antes de entregar.' }),
-    ...base('FUFU-26-E5F6', 3, 'Marta Olmos', 'marta.olmos@ejemplo.es', '0034 655 44 33 22', 'Pack Reyes · 3 niños', 'En preparación',
+      { total: 42.95, envio: 'Envío urgente por Correos', dir: 'Avenida de la Constitución 8', cp: '41004', ciudad: 'Sevilla', prov: 'Sevilla', notas: 'Llamar antes de entregar.' }),
+    ...base('FUFU-26-E5F6', 3, 'Marta Olmos', 'marta.olmos@ejemplo.es', '0034 655 44 33 22', 'Pack Reyes · 2 niños', 'En preparación',
       [['Hugo', 'Olmos Vega', 'niño', 'Luz generosa — compartió sus juguetes', 'Verde', 'Clásica', 'El camino de la estrella'],
-        ['Carmen', 'Olmos Vega', 'niña', 'Luz curiosa — le encanta leer', 'Morado', 'Estrellas', 'El pastor y la luz'],
-        ['Leo', 'Olmos Vega', 'niño', 'Luz alegre — hace reír a todos', 'Naranja', 'Flores', 'La noche de los regalos']],
-      { total: '82 €', dir: 'Calle Mayor 5', cp: '46001', ciudad: 'Valencia', prov: 'Valencia', interna: 'Falta confirmar color de Leo.' }),
+        ['Carmen', 'Olmos Vega', 'niña', 'Luz curiosa — le encanta leer', 'Morado', 'Estrellas', 'El pastor y la luz']],
+      { total: 35, envio: 'Entrega en mano en Valladolid', dir: '', cp: '', ciudad: 'Valladolid', prov: '', interna: 'Falta confirmar el diseño de corona de Carmen.' }),
     ...base('FUFU-26-G7H8', 6, 'Pablo Herrero', 'pablo.h@ejemplo.es', '644556677', 'Pack Reyes · 1 niño', 'Enviado',
       [['Sofía', 'Herrero Díaz', 'niña', 'Luz serena — duerme sola', 'Plata', 'Clásica', 'La noche de los regalos']],
-      { total: '34 €', dir: 'Plaza del Ayuntamiento 1', cp: '15001', ciudad: 'A Coruña', prov: 'A Coruña' }),
+      { total: 29.95, dir: 'Plaza del Ayuntamiento 1', cp: '15001', ciudad: 'A Coruña', prov: 'A Coruña' }),
     ...base('FUFU-26-J9K0', 10, 'Elena Navarro', 'elena.navarro@ejemplo.es', '+34 677 88 99 00', 'Pack Reyes · 2 niños', 'Cancelado',
       [['Daniel', 'Navarro Ríos', 'niño', 'Luz tranquila — espera con paciencia', 'Dorado', 'Estrellas', 'El pastor y la luz'],
         ['Irene', 'Navarro Ríos', 'niña', 'Luz bondadosa — cuida de su hermano', 'Rosa', 'Flores', 'El camino de la estrella']],
-      { total: '58 €', interna: 'Cancelado por la clienta.' }),
+      { total: 39.95, interna: 'Cancelado por la clienta.' }),
   ];
 }
 
@@ -58,9 +64,9 @@ function agrupar(filas) {
     if (!mapa.has(id)) {
       mapa.set(id, {
         id, fecha: f['Fecha'], pack: f['Pack'], cliente: f['Cliente'], email: f['Email'], telefono: f['Teléfono'],
-        direccion: f['Dirección'], cp: f['CP'], ciudad: f['Ciudad'], provincia: f['Provincia'], urgente: f['Urgente'] === 'Sí',
+        direccion: f['Dirección'], cp: f['CP'], ciudad: f['Ciudad'], provincia: f['Provincia'], urgente: f['Urgente'] === 'Sí', envio: f['Envío'] || (f['Urgente'] === 'Sí' ? 'Envío urgente por Correos' : ''),
         notasCliente: f['Notas'], estado: f['Estado'] || ESTADOS[0], notas: f['Notas internas'] || '',
-        total: f['Total'] || f['Precio'] || '', ninos: [],
+        total: f['Total'] !== undefined && f['Total'] !== '' ? f['Total'] : (f['Precio'] || ''), ninos: [],
       });
     }
     const p = mapa.get(id);
@@ -164,7 +170,7 @@ function detalleHtml(p) {
   }).join('');
   return `<div class="detalle">
     <section><h2>Niños (${p.ninos.length})</h2>${ninos}</section>
-    <section><h2>Envío</h2><div>${esc(p.cliente)}<br>${esc(p.direccion)}<br>${esc(p.cp)} ${esc(p.ciudad)} (${esc(p.provincia)})${p.urgente ? '<br><strong>Envío urgente</strong>' : ''}</div>
+    <section><h2>Envío</h2><div>${esc(p.cliente)}<br>${esc(p.direccion)}<br>${esc(p.cp)} ${esc(p.ciudad)}${p.provincia ? ` (${esc(p.provincia)})` : ''}${p.envio ? `<br><strong>${esc(p.envio)}</strong>` : ''}${p.total !== '' ? `<br>Total: <strong>${esc(dineroTxt(p.total))}</strong>` : ''}</div>
       ${p.notasCliente ? `<p class="dato">Nota del cliente: ${esc(p.notasCliente)}</p>` : ''}</section>
     <section><h2>Contacto</h2><div class="dato">${esc(p.email)} · ${esc(p.telefono)}</div><div class="contacto">
       ${p.email ? `<a href="mailto:${esc(p.email)}">Correo</a>` : ''}
@@ -181,7 +187,8 @@ function tarjeta(p) {
       <div class="fila-1"><span class="id">${esc(p.id)}</span><span class="fecha">${esc(fechaTxt(p.fecha))}</span></div>
       <div class="cliente">${esc(p.cliente)}</div>
       <div class="dato">Niños: ${esc(nombres)}</div>
-      <div class="dato">${esc(p.pack)}${p.total ? ` · <strong>${esc(p.total)}</strong>` : ''}</div>
+      <div class="dato">${esc(p.pack)}${p.total !== '' ? ` · <strong>${esc(dineroTxt(p.total))}</strong>` : ''}</div>
+      ${p.envio ? `<div class="dato">${esc(p.envio)}</div>` : ''}
       <div class="fila-estado"><select class="estado ${CLASE[p.estado] || ''}" data-estado="${esc(p.id)}" aria-label="Estado del pedido">${opcionesEstado(p.estado)}</select></div>
     </div>${abierto ? detalleHtml(p) : ''}</article>`;
 }

@@ -38,6 +38,7 @@
         <h1 class="titulo-img"><img src="img/titulo.webp" alt="Pack de Reyes Magos" width="1400" height="600"></h1>
         <p class="lead">Porque solo los niños y las niñas que brillan reciben una <em>Corona Real</em>. Personaliza su corona, su cuento y su certificado firmado por Sus Majestades.</p>
         <div class="plazo" id="plazo"></div>
+        <p class="desde" id="desde-precio" hidden></p>
         <button type="button" class="btn btn-oro btn-grande solo-escritorio" data-abrir>Personalizar mi pack</button>
         <a href="#" class="reiniciar-portada solo-escritorio" hidden>o empezar de nuevo</a>
       </div>
@@ -212,16 +213,18 @@
 
       <!-- Envío -->
       <form class="pantalla" data-p="envio" id="envio-form" autocomplete="on" novalidate>
+        <fieldset class="modalidades" id="envio-modalidad"><legend>¿Cómo lo quieres recibir?</legend><div id="envio-opciones"></div></fieldset>
         <label>Nombre y apellidos<input name="nombre" autocomplete="name" required enterkeyhint="next"></label>
         <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required enterkeyhint="next"></label>
         <label>Teléfono<input name="telefono" type="tel" autocomplete="tel" inputmode="tel" required enterkeyhint="next"></label>
-        <label>Dirección<input name="direccion" autocomplete="street-address" required enterkeyhint="next"></label>
-        <div class="fila">
-          <label>Código postal<input name="cp" autocomplete="postal-code" inputmode="numeric" required enterkeyhint="next"></label>
-          <label>Ciudad<input name="ciudad" autocomplete="address-level2" required enterkeyhint="next"></label>
+        <div id="envio-direccion">
+          <label>Dirección<input name="direccion" autocomplete="street-address" required enterkeyhint="next"></label>
+          <div class="fila">
+            <label>Código postal<input name="cp" autocomplete="postal-code" inputmode="numeric" required enterkeyhint="next"></label>
+            <label>Ciudad<input name="ciudad" autocomplete="address-level2" required enterkeyhint="next"></label>
+          </div>
+          <label>Provincia<input name="provincia" autocomplete="address-level1" enterkeyhint="next"></label>
         </div>
-        <label>Provincia<input name="provincia" autocomplete="address-level1" enterkeyhint="next"></label>
-        <label class="check"><input type="checkbox" name="urgente"> Envío urgente (hasta el <span id="fecha-urgente"></span>)</label>
         <label>Notas para Fufú Studio<textarea name="notas" rows="2" placeholder="Algo que debamos saber"></textarea></label>
       </form>
 

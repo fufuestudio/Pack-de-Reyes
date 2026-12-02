@@ -11,8 +11,8 @@
 //       ejecuta UNA vez `configurarClavePanel`. Después puedes borrarla del código.
 //       (Alternativa: Configuración del proyecto → Propiedades del script →
 //       añadir la propiedad CLAVE_PANEL con tu contraseña.)
-//  6. Ejecuta UNA vez `prepararHoja` para crear las columnas Estado y Notas
-//       internas y el desplegable de estados (también se hace solo con cada pedido).
+//  6. Ejecuta UNA vez `prepararHoja` para crear las columnas Estado, Notas
+//       internas, Envío y Total y el desplegable de estados (también se hace solo con cada pedido).
 //  7. Implementar → Nueva implementación → Tipo "Aplicación web"
 //       Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario
 //  8. Copia la URL que termina en /exec y pégala en web/catalogo.js → CONFIG.urlPedidos
@@ -33,6 +33,8 @@ const ESTADOS = ['Pendiente de pago', 'Pagado', 'En preparación', 'Enviado', 'E
 const COL_ID = 'Código';            // identificador del pedido (FUFU-26-XXXX); un pedido ocupa una fila por niño
 const COL_ESTADO = 'Estado';
 const COL_NOTAS = 'Notas internas'; // tus notas; la columna "Notas" son las del cliente
+const COL_ENVIO = 'Envío';          // modalidad de envío elegida
+const COL_TOTAL = 'Total';          // pack + envío (número); se repite en cada fila de un pedido de hermanos
 
 // Plazo de borrado de las fotos, en días desde su subida.
 // A los clientes se les promete borrarlas "30 días después de la entrega";
@@ -71,7 +73,7 @@ function comprobarClave(clave) {
   return String(clave || '') === real ? null : 'clave';
 }
 
-// Crea las cabeceras que falten (Estado, Notas internas) y el desplegable de Estado.
+// Crea las cabeceras que falten (Estado, Notas internas, Envío, Total) y el desplegable de Estado.
 // Devuelve un objeto {nombreColumna: número de columna (desde 1)}.
 function prepararHoja() {
   const hoja = obtenerHoja();
@@ -81,7 +83,7 @@ function prepararHoja() {
     hoja.setFrozenRows(1);
   }
   const cab = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0].map(String);
-  [COL_ESTADO, COL_NOTAS].forEach((nombre) => {
+  [COL_ESTADO, COL_NOTAS, COL_ENVIO, COL_TOTAL].forEach((nombre) => {
     if (cab.indexOf(nombre) === -1) {
       hoja.getRange(1, cab.length + 1).setValue(nombre);
       cab.push(nombre);
@@ -192,16 +194,18 @@ function doPost(e) {
         'Logro': n.logro, 'Color corona': n.colorCorona, 'Diseño corona': n.disenoCorona, 'Libro': n.historia,
         'Cliente': e2.nombre, 'Email': e2.email, 'Teléfono': e2.telefono, 'Dirección': e2.direccion, 'CP': e2.cp,
         'Ciudad': e2.ciudad, 'Provincia': e2.provincia, 'Urgente': e2.urgente ? 'Sí' : 'No', 'Notas': e2.notas || '',
+        'Envío': e2.modalidad || (e2.urgente ? 'Envío urgente por Correos' : ''), 'Total': Number(p.total) || 0,
         'Foto': enlacesFoto[i] || '', 'Estado': ESTADOS[0], 'Notas internas': '',
       };
       const fila = [];
       Object.keys(mapa).forEach((c) => { fila[mapa[c] - 1] = valores[c] !== undefined ? valores[c] : ''; });
       for (let k = 0; k < fila.length; k++) if (fila[k] === undefined) fila[k] = '';
       hoja.appendRow(fila);
+      if (mapa[COL_TOTAL]) hoja.getRange(hoja.getLastRow(), mapa[COL_TOTAL]).setNumberFormat('0.00');
     });
     if (AVISAR_A) {
       const lineas = (p.ninos || []).map((n) => `• ${n.nombre} ${n.apellidos} — ${n.logro} — ${n.disenoCorona} ${n.colorCorona}`);
-      MailApp.sendEmail(AVISAR_A, `Nuevo pedido ${p.codigo}`, `${p.pack}\n${lineas.join('\n')}\n\nCliente: ${e2.nombre} (${e2.email}, ${e2.telefono})`);
+      MailApp.sendEmail(AVISAR_A, `Nuevo pedido ${p.codigo}`, `${p.pack}\n${lineas.join('\n')}\n\nCliente: ${e2.nombre} (${e2.email}, ${e2.telefono})\nEnvío: ${e2.modalidad || '—'}\nTotal: ${(Number(p.total) || 0).toFixed(2).replace('.', ',')} €`);
     }
   } finally {
     lock.releaseLock();
