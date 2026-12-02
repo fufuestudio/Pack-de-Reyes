@@ -24,7 +24,7 @@
 //    /exec cambia y debes pegarla de nuevo en web/catalogo.js → CONFIG.urlPedidos.
 // =====================================================================
 
-const AVISAR_A = ''; // ej. 'pedidos@tudominio.com' (vacío = no enviar email)
+const AVISAR_A = 'fufuestudio@gmail.com'; // ej. 'pedidos@tudominio.com' (vacío = no enviar email)
 
 // Contraseña del panel de pedidos. Pónla aquí y ejecuta configurarClavePanel una vez.
 const CLAVE_INICIAL = '';
