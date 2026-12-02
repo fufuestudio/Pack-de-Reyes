@@ -293,6 +293,8 @@ function pintaEscenario() {
 // #esc-hueco reserva la altura completa H en el flujo; #esc-cola añade el relleno necesario para poder encogerla del todo.
 const mqAncho = window.matchMedia('(min-width: 900px)');
 const ENC_MIN = 120; // altura mínima (px) de la vista previa encogida
+const MODOS_ENCOGIBLES = ['libro', 'ilus']; // en corona3d y vista la vista previa es un bloque normal
+const esEncogible = () => MODOS_ENCOGIBLES.includes($('#escenario').dataset.modo);
 const encogible = { H: 0, hMin: ENC_MIN, raf: 0 };
 const prefiereMenosMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -313,6 +315,7 @@ function mideEncogible() {
   if (mqAncho.matches) {
     esc_.style.cssText = '';
     esc_.classList.toggle('encogida', false);
+    esc_.classList.remove('no-encogible');
     hueco.style.height = ''; cola.style.height = '';
     encogible.H = 0;
     return;
@@ -321,8 +324,15 @@ function mideEncogible() {
   encogible.H = H;
   encogible.hMin = Math.min(ENC_MIN, H * 0.7);
   hueco.style.height = `${H}px`;
+  esc_.classList.toggle('no-encogible', !esEncogible());
   const top = cuerpo.scrollTop;
   cola.style.height = '0px';
+  if (!esEncogible()) {
+    esc_.style.setProperty('--s', '1');
+    esc_.style.setProperty('--h', `${H}px`);
+    esc_.classList.remove('encogida');
+    return;
+  }
   if (H > 0 && cuerpo.clientHeight > 0) {
     const resto = cola.getBoundingClientRect().top - hueco.getBoundingClientRect().bottom;
     const falta = cuerpo.clientHeight - encogible.hMin - resto - 10;
@@ -336,6 +346,12 @@ function actualizaEncogible() {
   const { H, hMin } = encogible;
   const esc_ = $('#escenario');
   if (mqAncho.matches || !H) return;
+  if (!esEncogible()) {
+    esc_.style.setProperty('--s', '1');
+    esc_.style.setProperty('--h', `${H}px`);
+    esc_.classList.remove('encogida');
+    return;
+  }
   const t = $('#cuerpo').scrollTop;
   const h = Math.max(hMin, H - t);
   esc_.style.setProperty('--h', `${h.toFixed(1)}px`);
@@ -358,7 +374,7 @@ mqAncho.addEventListener('change', mideEncogible);
 // Encogida: el toque solo la agranda (no gira la corona, no pasa de página…)
 ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((tipo) => {
   $('#escenario').addEventListener(tipo, (e) => {
-    if (mqAncho.matches || !$('#escenario').classList.contains('encogida')) return;
+    if (mqAncho.matches || !esEncogible() || !$('#escenario').classList.contains('encogida')) return;
     e.stopPropagation();
     if (tipo === 'click') {
       e.preventDefault();

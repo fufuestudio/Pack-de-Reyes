@@ -196,6 +196,10 @@ em { font-style: normal; color: var(--burdeos); font-weight: 700; }
 .encogible-hueco { height: 0; flex: none; pointer-events: none; } /* app.js le pone la altura completa H */
 .encogible-cola { flex: none; pointer-events: none; }
 .escenario[data-modo="ninguno"] { display: none; }
+/* Modos no encogibles (móvil): bloque normal del flujo, a tamaño completo */
+.escenario.no-encogible { position: static; height: auto; margin: 0 -16px; box-shadow: none; cursor: auto; }
+.escenario.no-encogible .encogible-interior { transform: none; will-change: auto; }
+.escenario.no-encogible + .encogible-hueco { height: 0 !important; }
 .escenario[data-modo="ilus"] { --H: max(28dvh, 170px); }
 .escenario[data-modo="corona3d"] { --H: 54dvh; }
 .escenario[data-modo="libro"] { --H: 40dvh; }
