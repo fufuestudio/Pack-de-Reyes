@@ -12,7 +12,7 @@ export const CONFIG = {
   //  - whatsapp: número con prefijo, sin + ni espacios (ej. 34600111222). Si está vacío, no se muestra.
   //  - email: correo de pedidos. Si está vacío, no se muestra.
   //  - instagram: usuario de Instagram (sin @). Abre un mensaje directo con el pedido copiado.
-  urlPedidos: '',
+  urlPedidos: 'https://script.google.com/macros/s/AKfycbyFTRrfaS8-F5vF1Kcb4dR3GqJvKJrH7cewINquhWlVPXhGncRfnvZri82Q0ik1J3aq_Q/exec',
   whatsapp: '',
   email: 'fufuestudio@gmail.com',
   instagram: 'fufu_estudio',
