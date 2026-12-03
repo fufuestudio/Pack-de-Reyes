@@ -201,6 +201,7 @@ function tarjeta(p) {
   const nombres = p.ninos.map((n) => n.nombre).filter(Boolean).join(', ');
   const abierto = abiertos.has(p.id);
   return `<article class="pedido" data-id="${esc(p.id)}">
+    <button type="button" class="x-eliminar" data-eliminar-x="${esc(p.id)}" aria-label="Eliminar pedido ${esc(p.id)}" title="Eliminar pedido">✕</button>
     <div class="resumen" role="button" tabindex="0" aria-expanded="${abierto}">
       <div class="fila-1"><span class="id">${esc(p.id)}</span><span class="fecha">${esc(fechaTxt(p.fecha))}</span></div>
       <div class="cliente">${esc(p.cliente)}</div>
@@ -208,7 +209,8 @@ function tarjeta(p) {
       <div class="dato">${esc(p.pack)}${p.total !== '' ? ` · <strong>${esc(dineroTxt(p.total))}</strong>` : ''}</div>
       ${p.envio ? `<div class="dato">${esc(p.envio)}</div>` : ''}
       <div class="fila-estado"><select class="estado ${CLASE[p.estado] || ''}" data-estado="${esc(p.id)}" aria-label="Estado del pedido">${opcionesEstado(p.estado)}</select></div>
-    </div>${abierto ? detalleHtml(p) : ''}</article>`;
+    </div>
+    <div class="confirma-tarjeta" hidden></div>${abierto ? detalleHtml(p) : ''}</article>`;
 }
 function pintar() {
   pintarFiltros();
@@ -258,26 +260,41 @@ const alternar = (res) => {
   pintar();
 };
 $('#lista').addEventListener('click', async (e) => {
-  const zona = (id) => $(`[data-peligro="${CSS.escape(id)}"]`);
+  const avisoHtml = (id) => `<p class="aviso-peligro" role="alert">¿Seguro? Se borrará el pedido ${esc(id)} de la Hoja y no se puede deshacer.</p>
+      <div class="acc-peligro"><button type="button" class="btn btn-peligro-fuerte" data-eliminar-si="${esc(id)}">Sí, eliminar</button>
+      <button type="button" class="btn btn-linea" data-eliminar-no="${esc(id)}">Cancelar</button></div>`;
+  const x = e.target.closest('[data-eliminar-x]');
+  if (x) {
+    const art = x.closest('.pedido');
+    art.classList.add('confirmando');
+    const c = art.querySelector(':scope > .confirma-tarjeta');
+    c.innerHTML = avisoHtml(x.dataset.eliminarX);
+    c.hidden = false;
+    return;
+  }
   const el = e.target.closest('[data-eliminar]');
   if (el) {
     const id = el.dataset.eliminar;
-    zona(id).innerHTML = `<p class="aviso-peligro" role="alert">¿Seguro? Se borrará el pedido ${esc(id)} de la Hoja y no se puede deshacer.</p>
-      <div class="acc-peligro"><button type="button" class="btn btn-peligro-fuerte" data-eliminar-si="${esc(id)}">Sí, eliminar</button>
-      <button type="button" class="btn btn-linea" data-eliminar-no="${esc(id)}">Cancelar</button></div>`;
+    el.closest('.zona-peligro').innerHTML = avisoHtml(id);
     return;
   }
   const no = e.target.closest('[data-eliminar-no]');
   if (no) {
     const id = no.dataset.eliminarNo;
-    zona(id).innerHTML = `<button type="button" class="btn btn-peligro" data-eliminar="${esc(id)}">Eliminar pedido</button>`;
+    const c = no.closest('.confirma-tarjeta');
+    if (c) {
+      c.innerHTML = '';
+      c.hidden = true;
+      c.closest('.pedido').classList.remove('confirmando');
+    } else {
+      no.closest('.zona-peligro').innerHTML = `<button type="button" class="btn btn-peligro" data-eliminar="${esc(id)}">Eliminar pedido</button>`;
+    }
     return;
   }
   const si = e.target.closest('[data-eliminar-si]');
   if (si) {
     const id = si.dataset.eliminarSi;
-    const z = zona(id);
-    const botones = z.querySelectorAll('button');
+    const botones = si.closest('.zona-peligro, .confirma-tarjeta').querySelectorAll('button');
     botones.forEach((b) => { b.disabled = true; });
     si.textContent = 'Eliminando…';
     const res = await borrar(id);
@@ -299,7 +316,7 @@ $('#lista').addEventListener('click', async (e) => {
     guardar(id, { notas: $(`[data-notas="${CSS.escape(id)}"]`).value });
     return;
   }
-  if (e.target.closest('select, a, textarea, .detalle')) return;
+  if (e.target.closest('select, a, textarea, .detalle, .confirma-tarjeta, [data-eliminar-x]')) return;
   const res = e.target.closest('.resumen');
   if (res) alternar(res);
 });

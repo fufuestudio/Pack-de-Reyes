@@ -51,10 +51,11 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .msg { color: var(--tinta-suave); margin: 6px 0; }
 
 .lista { display: grid; gap: 12px; }
-.pedido { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); overflow: hidden; }
+.pedido { position: relative; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); overflow: hidden; }
 .resumen { display: grid; gap: 4px; padding: 14px; cursor: pointer; }
 .resumen:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
 .fila-1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.fila-1 { padding-right: 40px; }
 .id { font-family: var(--titulo); color: var(--burdeos); font-size: .95rem; }
 .fecha { color: var(--tinta-suave); font-size: .85rem; }
 .cliente { font-weight: 800; }
@@ -93,3 +94,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
   #panel { padding-top: 24px; }
   h1 { font-size: 1.7rem; }
 }
+.x-eliminar { position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: transparent; border: 1px solid var(--linea); color: var(--burdeos); font-size: .85rem; line-height: 1; cursor: pointer; }
+.x-eliminar:hover { background: #f6dde0; border-color: var(--burdeos); }
+.x-eliminar:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; background: #f6dde0; }
+.pedido.confirmando .x-eliminar { display: none; }
+.confirma-tarjeta { padding: 12px 14px; border-top: 1px dashed var(--linea); background: #fbf1f2; }
+.confirma-tarjeta[hidden] { display: none; }
