@@ -159,9 +159,49 @@ function actualizarEstado(p) {
   }
 }
 
+// Borra todas las filas (niños) de un pedido por su Código y manda a la papelera sus fotos de Drive.
+function borrarPedido(p) {
+  const err = comprobarClave(p.clave);
+  if (err) return salidaJson({ ok: false, error: err });
+  if (!p.id) return salidaJson({ ok: false, error: 'id' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const mapa = prepararHoja();
+    const hoja = obtenerHoja();
+    const ult = hoja.getLastRow();
+    if (ult < 2) return salidaJson({ ok: false, error: 'No encontrado' });
+    const ids = hoja.getRange(2, mapa[COL_ID], ult - 1, 1).getValues();
+    const colFoto = mapa['Foto'];
+    let n = 0;
+    // De abajo arriba para que borrar una fila no desplace las que faltan.
+    for (let i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0]) !== String(p.id)) continue;
+      const fila = i + 2;
+      if (colFoto) {
+        const texto = String(hoja.getRange(fila, colFoto).getValue() || '');
+        const re = /https?:\/\/\S+/g;
+        let m;
+        while ((m = re.exec(texto)) !== null) {
+          try {
+            const id = (m[0].match(/\/d\/([\w-]+)/) || m[0].match(/[?&]id=([\w-]+)/) || [])[1];
+            if (id) DriveApp.getFileById(id).setTrashed(true);
+          } catch (e2) { /* un fallo con la foto no impide borrar la fila */ }
+        }
+      }
+      hoja.deleteRow(fila);
+      n++;
+    }
+    return salidaJson(n ? { ok: true, borradas: n } : { ok: false, error: 'No encontrado' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function doPost(e) {
   const p = JSON.parse(e.postData.contents);
   if (p.accion === 'estado') return actualizarEstado(p);
+  if (p.accion === 'borrar') return borrarPedido(p);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);

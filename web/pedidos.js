@@ -145,6 +145,21 @@ async function guardar(id, cambios) {
   }
 }
 
+async function borrar(id) {
+  if (DEMO) return true;
+  try {
+    const r = await fetch(CONFIG.urlPedidos, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ accion: 'borrar', clave, id }),
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'error');
+    return true;
+  } catch (err) {
+    return err.message === 'clave' ? 'La clave no es correcta.' : 'No se ha podido eliminar el pedido. Inténtalo de nuevo.';
+  }
+}
+
 // ---------- Pintar ----------
 function visibles() {
   const q = norm(busqueda.trim());
@@ -177,6 +192,9 @@ function detalleHtml(p) {
       ${tel ? `<a href="tel:${esc(tel)}">Llamar</a><a href="https://wa.me/${esc(tel.slice(1))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></section>
     <section><h2>Notas internas</h2><textarea rows="3" data-notas="${esc(p.id)}" aria-label="Notas internas">${esc(p.notas)}</textarea>
       <div class="notas-acc"><button type="button" class="btn" data-guardar="${esc(p.id)}">Guardar</button></div></section>
+    <section class="zona-peligro" data-peligro="${esc(p.id)}">
+      <button type="button" class="btn btn-peligro" data-eliminar="${esc(p.id)}">Eliminar pedido</button>
+    </section>
   </div>`;
 }
 function tarjeta(p) {
@@ -239,7 +257,42 @@ const alternar = (res) => {
   if (abiertos.has(id)) abiertos.delete(id); else abiertos.add(id);
   pintar();
 };
-$('#lista').addEventListener('click', (e) => {
+$('#lista').addEventListener('click', async (e) => {
+  const zona = (id) => $(`[data-peligro="${CSS.escape(id)}"]`);
+  const el = e.target.closest('[data-eliminar]');
+  if (el) {
+    const id = el.dataset.eliminar;
+    zona(id).innerHTML = `<p class="aviso-peligro" role="alert">¿Seguro? Se borrará el pedido ${esc(id)} de la Hoja y no se puede deshacer.</p>
+      <div class="acc-peligro"><button type="button" class="btn btn-peligro-fuerte" data-eliminar-si="${esc(id)}">Sí, eliminar</button>
+      <button type="button" class="btn btn-linea" data-eliminar-no="${esc(id)}">Cancelar</button></div>`;
+    return;
+  }
+  const no = e.target.closest('[data-eliminar-no]');
+  if (no) {
+    const id = no.dataset.eliminarNo;
+    zona(id).innerHTML = `<button type="button" class="btn btn-peligro" data-eliminar="${esc(id)}">Eliminar pedido</button>`;
+    return;
+  }
+  const si = e.target.closest('[data-eliminar-si]');
+  if (si) {
+    const id = si.dataset.eliminarSi;
+    const z = zona(id);
+    const botones = z.querySelectorAll('button');
+    botones.forEach((b) => { b.disabled = true; });
+    si.textContent = 'Eliminando…';
+    const res = await borrar(id);
+    if (res === true) {
+      pedidos = pedidos.filter((x) => x.id !== id);
+      abiertos.delete(id);
+      pintar();
+      aviso('Pedido eliminado');
+    } else {
+      botones.forEach((b) => { b.disabled = false; });
+      si.textContent = 'Sí, eliminar';
+      aviso(res, true);
+    }
+    return;
+  }
   const g = e.target.closest('[data-guardar]');
   if (g) {
     const id = g.dataset.guardar;

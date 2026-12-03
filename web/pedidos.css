@@ -80,6 +80,14 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .contacto a { border: 1.5px solid var(--burdeos); border-radius: 999px; padding: 5px 12px; text-decoration: none; }
 .fotos { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .notas-acc { display: flex; justify-content: flex-end; margin-top: 8px; }
+.zona-peligro { grid-column: 1 / -1; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--linea); }
+.btn-peligro { background: transparent; color: var(--burdeos); border: 1.5px solid var(--burdeos); padding: 6px 14px; font-size: .85rem; }
+.btn-peligro:hover { background: #f6dde0; }
+.btn-peligro-fuerte { background: var(--error); }
+.btn-peligro-fuerte:hover { background: var(--burdeos); }
+.aviso-peligro { margin: 0 0 10px; color: var(--burdeos); font-weight: 700; }
+.acc-peligro { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn:disabled { opacity: .6; cursor: default; }
 
 @media (min-width: 640px) {
   #panel { padding-top: 24px; }
