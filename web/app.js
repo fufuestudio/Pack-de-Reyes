@@ -37,6 +37,7 @@ const hoy0 = () => { const h = new Date(); h.setHours(0, 0, 0, 0); return h; };
 const envioDe = (id) => ENVIOS.find((e) => e.id === id);
 const envioCerrado = (id) => (id === 'normal' && hoy0() > fechaDe(CONFIG.fechaLimite)) || (id === 'urgente' && hoy0() > fechaDe(CONFIG.fechaLimiteUrgente));
 const detalleEnvio = (e) => e.detalle.replaceAll('{fechaLimite}', fmtFecha(fechaDe(CONFIG.fechaLimite))).replaceAll('{fechaLimiteUrgente}', fmtFecha(fechaDe(CONFIG.fechaLimiteUrgente)));
+const envioDesde = () => !!modalidadActual()?.desde;
 const modalidadActual = () => (estado.envio.modalidad && envioDe(estado.envio.modalidad)) || null;
 const importes = () => {
   const pack = packActual()?.precio ?? 0;
@@ -958,7 +959,7 @@ function pintaModalidades() {
     const cerrado = envioCerrado(e.id);
     return `<button type="button" class="opcion modalidad" data-modalidad="${e.id}" aria-pressed="${estado.envio.modalidad === e.id}" ${cerrado ? 'disabled' : ''}>
       <span class="titulo">${esc(e.nombre)}</span>
-      <span class="precio">${e.precio ? dinero(e.precio) : 'Gratis'}</span>
+      <span class="precio">${e.precio ? (e.desde ? 'desde ' : '') + dinero(e.precio) : 'Gratis'}</span>
       <span class="sub">${cerrado ? 'Plazo terminado' : esc(detalleEnvio(e))}</span>
     </button>`;
   }).join('');
@@ -1040,7 +1041,7 @@ function textoPedido(p, codigo) {
   });
   const e = p.envio;
   l.push('', `Para: ${e.nombre}`, e.enMano ? `Entrega en mano en ${e.ciudad || 'Valladolid'}` : `${e.direccion}, ${e.cp} ${e.ciudad}${e.provincia ? ' (' + e.provincia + ')' : ''}`, `Tel: ${e.telefono} · ${e.email}`);
-  l.push(`Envío: ${e.modalidad} (${dinero(p.precioEnvio)})`, `Pack: ${dinero(p.precioPack)}`, `TOTAL: ${dinero(p.total)}`);
+  l.push(`Envío: ${e.modalidad} (${envioDesde() ? 'desde ' : ''}${dinero(p.precioEnvio)})`, `Pack: ${dinero(p.precioPack)}`, `TOTAL: ${envioDesde() ? 'desde ' : ''}${dinero(p.total)}`);
   if (e.notas) l.push(`Notas: ${e.notas}`);
   return l.join('\n');
 }
@@ -1068,8 +1069,9 @@ function pintaResumen() {
       </dl></div>
     <div class="importe" aria-label="Importe">
       <div class="linea"><span>${esc(packActual()?.titulo || 'Pack')}</span><span>${dinero(p.precioPack)}</span></div>
-      <div class="linea"><span>${esc(p.envio.modalidad)}</span><span>${p.precioEnvio ? dinero(p.precioEnvio) : 'Gratis'}</span></div>
-      <div class="linea total"><span>Total</span><span>${dinero(p.total)}</span></div>
+      <div class="linea"><span>${esc(p.envio.modalidad)}</span><span>${p.precioEnvio ? (envioDesde() ? 'desde ' : '') + dinero(p.precioEnvio) : 'Gratis'}</span></div>
+      <div class="linea total"><span>Total</span><span>${envioDesde() ? 'desde ' : ''}${dinero(p.total)}</span></div>
+      ${envioDesde() ? '<p class="nota-envio">El precio final del envío te lo confirmamos al escribirte.</p>' : ''}
     </div>`;
   pintaEnviar();
 }
@@ -1090,7 +1092,7 @@ function pintaEnviar() {
         : '';
     const pideFoto = !CONFIG.urlPedidos && estado.ninos.some((n) => n.foto)
       ? '<p>Como último paso, envíanos la foto de tu peque respondiendo al email con el que confirmaremos tu pedido.</p>' : '';
-    const pago = `<p><b>Total a pagar: ${dinero(imp.total)}.</b> Puedes pagar por ${PAGO.efectivoSoloValladolid && enMano ? 'Bizum, transferencia o en efectivo al recogerlo' : esc(PAGO.metodos)}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
+    const pago = `<p><b>Total a pagar: ${envioDesde() ? 'desde ' : ''}${dinero(imp.total)}.</b>${envioDesde() ? ' El precio final del envío te lo confirmamos al escribirte.' : ''} Puedes pagar por ${PAGO.efectivoSoloValladolid && enMano ? 'Bizum, transferencia o en efectivo al recogerlo' : esc(PAGO.metodos)}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
     z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${pago}${extra}${pideFoto}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
     return;
   }

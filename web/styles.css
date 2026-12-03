@@ -470,3 +470,4 @@ textarea { resize: none; }
 .importe { background: var(--papel); border: 2px solid var(--burdeos); border-radius: var(--radio); padding: 14px; }
 .importe .linea { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: .95rem; }
 .importe .total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--linea); font-size: 1.3rem; font-weight: 800; color: var(--burdeos); }
+.importe .nota-envio { margin: 6px 0 0; font-size: .85rem; opacity: .8; }
