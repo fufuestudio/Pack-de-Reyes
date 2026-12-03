@@ -33,7 +33,7 @@ function datosDemo() {
     'Color corona': n[4], 'Diseño corona': n[5], 'Libro': n[6], 'Cliente': cli, 'Email': email, 'Teléfono': tel,
     'Dirección': extra.dir ?? 'Calle de Alcalá 123, 2.º B', 'CP': extra.cp ?? '28009', 'Ciudad': extra.ciudad || 'Madrid',
     'Provincia': extra.prov ?? 'Madrid', 'Urgente': extra.envio === 'Envío urgente por Correos' ? 'Sí' : 'No', 'Envío': extra.envio || 'Envío normal por Correos', 'Notas': extra.notas || '',
-    'Foto': n[7] || '', 'Estado': estado, 'Notas internas': extra.interna || '', 'Total': extra.total,
+    'Foto': n[7] || '', 'Estado': estado, 'Notas internas': extra.interna || '', 'Total': extra.total, 'Cód. descuento': extra.cod || '', 'Descuento': extra.dto || '',
   }));
   return [
     ...base('FUFU-26-A1B2', 0.2, 'Laura Martín', 'laura@ejemplo.es', '612 34 56 78', 'Pack Reyes · 1 niño', 'Pendiente de pago',
@@ -48,7 +48,7 @@ function datosDemo() {
       { total: 35, envio: 'Entrega en mano en Valladolid', dir: '', cp: '', ciudad: 'Valladolid', prov: '', interna: 'Falta confirmar el diseño de corona de Carmen.' }),
     ...base('FUFU-26-G7H8', 6, 'Pablo Herrero', 'pablo.h@ejemplo.es', '644556677', 'Pack Reyes · 1 niño', 'Enviado',
       [['Sofía', 'Herrero Díaz', 'niña', 'Luz serena — duerme sola', 'Plata', 'Clásica', 'La noche de los regalos']],
-      { total: 29.95, dir: 'Plaza del Ayuntamiento 1', cp: '15001', ciudad: 'A Coruña', prov: 'A Coruña' }),
+      { total: 24.95, cod: 'YOPAL-DEMO42', dto: 5, dir: 'Plaza del Ayuntamiento 1', cp: '15001', ciudad: 'A Coruña', prov: 'A Coruña' }),
     ...base('FUFU-26-J9K0', 10, 'Elena Navarro', 'elena.navarro@ejemplo.es', '+34 677 88 99 00', 'Pack Reyes · 2 niños', 'Cancelado',
       [['Daniel', 'Navarro Ríos', 'niño', 'Luz tranquila — espera con paciencia', 'Dorado', 'Estrellas', 'El pastor y la luz'],
         ['Irene', 'Navarro Ríos', 'niña', 'Luz bondadosa — cuida de su hermano', 'Rosa', 'Flores', 'El camino de la estrella']],
@@ -67,6 +67,7 @@ function agrupar(filas) {
         direccion: f['Dirección'], cp: f['CP'], ciudad: f['Ciudad'], provincia: f['Provincia'], urgente: f['Urgente'] === 'Sí', envio: f['Envío'] || (f['Urgente'] === 'Sí' ? 'Envío urgente por Correos' : ''),
         notasCliente: f['Notas'], estado: f['Estado'] || ESTADOS[0], notas: f['Notas internas'] || '',
         total: f['Total'] !== undefined && f['Total'] !== '' ? f['Total'] : (f['Precio'] || ''), ninos: [],
+        codigoDescuento: String(f['Cód. descuento'] || '').trim(), descuento: Number(f['Descuento']) || 0,
       });
     }
     const p = mapa.get(id);
@@ -185,7 +186,7 @@ function detalleHtml(p) {
   }).join('');
   return `<div class="detalle">
     <section><h2>Niños (${p.ninos.length})</h2>${ninos}</section>
-    <section><h2>Envío</h2><div>${esc(p.cliente)}<br>${esc(p.direccion)}<br>${esc(p.cp)} ${esc(p.ciudad)}${p.provincia ? ` (${esc(p.provincia)})` : ''}${p.envio ? `<br><strong>${esc(p.envio)}</strong>` : ''}${p.total !== '' ? `<br>Total: <strong>${esc(dineroTxt(p.total))}</strong>` : ''}</div>
+    <section><h2>Envío</h2><div>${esc(p.cliente)}<br>${esc(p.direccion)}<br>${esc(p.cp)} ${esc(p.ciudad)}${p.provincia ? ` (${esc(p.provincia)})` : ''}${p.envio ? `<br><strong>${esc(p.envio)}</strong>` : ''}${p.total !== '' ? `<br>Total: <strong>${esc(dineroTxt(p.total))}</strong>` : ''}${p.codigoDescuento ? `<br>Código de descuento: ${esc(p.codigoDescuento)} (−${esc(dineroTxt(p.descuento || 0))})` : ''}</div>
       ${p.notasCliente ? `<p class="dato">Nota del cliente: ${esc(p.notasCliente)}</p>` : ''}</section>
     <section><h2>Contacto</h2><div class="dato">${esc(p.email)} · ${esc(p.telefono)}</div><div class="contacto">
       ${p.email ? `<a href="mailto:${esc(p.email)}">Correo</a>` : ''}
@@ -206,7 +207,7 @@ function tarjeta(p) {
       <div class="fila-1"><span class="id">${esc(p.id)}</span><span class="fecha">${esc(fechaTxt(p.fecha))}</span></div>
       <div class="cliente">${esc(p.cliente)}</div>
       <div class="dato">Niños: ${esc(nombres)}</div>
-      <div class="dato">${esc(p.pack)}${p.total !== '' ? ` · <strong>${esc(dineroTxt(p.total))}</strong>` : ''}</div>
+      <div class="dato">${esc(p.pack)}${p.total !== '' ? ` · <strong>${esc(dineroTxt(p.total))}</strong>` : ''}${p.codigoDescuento ? ` <span class="distintivo-dto" title="${esc(p.codigoDescuento)}">YOPAL −${esc(String(p.descuento || 5).replace('.', ','))} €</span>` : ''}</div>
       ${p.envio ? `<div class="dato">${esc(p.envio)}</div>` : ''}
       <div class="fila-estado"><select class="estado ${CLASE[p.estado] || ''}" data-estado="${esc(p.id)}" aria-label="Estado del pedido">${opcionesEstado(p.estado)}</select></div>
     </div>

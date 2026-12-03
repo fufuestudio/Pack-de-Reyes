@@ -19,7 +19,7 @@ const CLAVE = `fufu-pack-reyes-${CONFIG.anio}-v2`;
 //  Estado
 // =====================================================================
 const ninoNuevo = () => ({ nombre: '', apellidos: '', genero: '', logro: '', logroTexto: '', color: 'Amarillo', diseno: 'clasica' });
-let estado = { idx: 0, pack: null, ninos: [], envio: {}, pagina: 0, vista: 'corona', enviado: null };
+let estado = { idx: 0, pack: null, ninos: [], envio: {}, pagina: 0, vista: 'corona', enviado: null, descuento: null };
 try {
   const g = JSON.parse(localStorage.getItem(CLAVE) || 'null');
   if (g && typeof g === 'object') estado = { ...estado, ...g, enviado: null, idx: g.enviado ? 0 : (g.idx || 0) };
@@ -42,7 +42,9 @@ const modalidadActual = () => (estado.envio.modalidad && envioDe(estado.envio.mo
 const importes = () => {
   const pack = packActual()?.precio ?? 0;
   const envio = modalidadActual()?.precio ?? 0;
-  return { pack, envio, total: Math.round((pack + envio) * 100) / 100 };
+  // Código de descuento (solo con la Hoja de pedidos conectada; el servidor lo revalida al enviar)
+  const descuento = CONFIG.urlPedidos && estado.descuento ? Math.min(Number(estado.descuento.importe) || 0, pack + envio) : 0;
+  return { pack, envio, descuento, total: Math.max(0, Math.round((pack + envio - descuento) * 100) / 100) };
 };
 const logroDe = (n) => {
   if (!n) return null;
@@ -119,7 +121,7 @@ function textoBotonAbrir() {
 function reinicia(e) {
   e?.preventDefault?.();
   if (!confirm('¿Empezar de nuevo? Se borrarán los datos y las fotos de este pedido.')) return;
-  estado = { idx: 0, pack: null, ninos: [], envio: {}, pagina: 0, vista: 'corona', enviado: null };
+  estado = { idx: 0, pack: null, ninos: [], envio: {}, pagina: 0, vista: 'corona', enviado: null, descuento: null };
   guarda();
   if (three) three.clave = '';
   textoBotonAbrir();
@@ -1018,6 +1020,8 @@ function pedido() {
     precioPack: importes().pack,
     precioEnvio: importes().envio,
     total: importes().total,
+    codigoDescuento: importes().descuento ? estado.descuento.codigo : '',
+    descuento: importes().descuento,
   };
 }
 function fotosDelPedido() {
@@ -1041,9 +1045,48 @@ function textoPedido(p, codigo) {
   });
   const e = p.envio;
   l.push('', `Para: ${e.nombre}`, e.enMano ? `Entrega en mano en ${e.ciudad || 'Valladolid'}` : `${e.direccion}, ${e.cp} ${e.ciudad}${e.provincia ? ' (' + e.provincia + ')' : ''}`, `Tel: ${e.telefono} · ${e.email}`);
-  l.push(`Envío: ${e.modalidad} (${envioDesde() ? 'desde ' : ''}${dinero(p.precioEnvio)})`, `Pack: ${dinero(p.precioPack)}`, `TOTAL: ${envioDesde() ? 'desde ' : ''}${dinero(p.total)}`);
+  l.push(`Envío: ${e.modalidad} (${envioDesde() ? 'desde ' : ''}${dinero(p.precioEnvio)})`, `Pack: ${dinero(p.precioPack)}`);
+  if (p.descuento) l.push(`Descuento (${p.codigoDescuento}): -${dinero(p.descuento)}`);
+  l.push(`TOTAL: ${envioDesde() ? 'desde ' : ''}${dinero(p.total)}`);
   if (e.notas) l.push(`Notas: ${e.notas}`);
   return l.join('\n');
+}
+// Bloque «¿Tienes un código de descuento?» (solo con la Hoja de pedidos conectada)
+function bloqueCodigo(mensaje = '') {
+  if (!CONFIG.urlPedidos) return '';
+  if (estado.descuento) {
+    return `<div class="codigo-desc" id="codigo-desc"><p class="codigo-ok">✓ Código aplicado <button type="button" class="enlace" data-quitar-codigo>Quitar</button></p></div>`;
+  }
+  return `<div class="codigo-desc" id="codigo-desc">
+    <label for="codigo-input">¿Tienes un código de descuento?</label>
+    <div class="codigo-fila">
+      <input id="codigo-input" type="text" placeholder="YOPAL-XXXXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button type="button" class="btn btn-linea" data-aplicar-codigo>Aplicar</button>
+    </div>
+    <p class="codigo-msg" role="status">${esc(mensaje)}</p>
+  </div>`;
+}
+const MOTIVOS_CODIGO = { usado: 'Este código ya se ha usado.', caducado: 'Este código ha caducado.', 'no existe': 'Este código no es válido.' };
+async function aplicaCodigo(btn) {
+  const input = $('#codigo-input');
+  const code = (input?.value || '').trim().toUpperCase();
+  const msg = $('#codigo-desc .codigo-msg');
+  if (!code) { if (msg) msg.textContent = 'Escribe tu código.'; return; }
+  const textoBoton = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Comprobando…';
+  try {
+    const r = await fetch(`${CONFIG.urlPedidos}?accion=codigo&c=${encodeURIComponent(code)}`);
+    const j = await r.json();
+    if (j && j.ok && j.valido) {
+      estado.descuento = { codigo: code, importe: Number(j.descuento) || 0 };
+      guarda(); pintaResumen();
+      return;
+    }
+    if (msg) msg.textContent = MOTIVOS_CODIGO[j?.motivo] || 'Este código no es válido.';
+  } catch {
+    if (msg) msg.textContent = 'No se ha podido comprobar el código. Inténtalo de nuevo.';
+  }
+  btn.disabled = false; btn.textContent = textoBoton;
 }
 function pintaResumen() {
   const p = pedido();
@@ -1070,20 +1113,24 @@ function pintaResumen() {
     <div class="importe" aria-label="Importe">
       <div class="linea"><span>${esc(packActual()?.titulo || 'Pack')}</span><span>${dinero(p.precioPack)}</span></div>
       <div class="linea"><span>${esc(p.envio.modalidad)}</span><span>${p.precioEnvio ? (envioDesde() ? 'desde ' : '') + dinero(p.precioEnvio) : 'Gratis'}</span></div>
+      ${p.descuento ? `<div class="linea descuento"><span>Código ${esc(p.codigoDescuento)}</span><span>−${dinero(p.descuento)}</span></div>` : ''}
       <div class="linea total"><span>Total</span><span>${envioDesde() ? 'desde ' : ''}${dinero(p.total)}</span></div>
       ${envioDesde() ? '<p class="nota-envio">El precio final del envío te lo confirmamos al escribirte.</p>' : ''}
-    </div>`;
+    </div>${bloqueCodigo()}`;
   pintaEnviar();
 }
 $('#resumen').addEventListener('click', (e) => {
   const b = e.target.closest('[data-editar]');
   if (b) muestra(+b.dataset.editar);
+  const ap = e.target.closest('[data-aplicar-codigo]');
+  if (ap) aplicaCodigo(ap);
+  if (e.target.closest('[data-quitar-codigo]')) { estado.descuento = null; guarda(); pintaResumen(); }
 });
 function pintaEnviar() {
   const z = $('#enviar');
   if (estado.enviado) {
     const { codigo, via } = estado.enviado;
-    const imp = importes(), enMano = estado.envio.modalidad === 'valladolid';
+    const imp = { total: estado.enviado.total ?? importes().total }, enMano = estado.envio.modalidad === 'valladolid';
     const extra = via === 'instagram'
       ? `<p>Hemos copiado tu pedido. <b>Pégalo en el chat de Instagram</b> de @${esc(CONFIG.instagram)} y envíalo.</p>
          <p><a class="btn btn-linea" href="https://ig.me/m/${encodeURIComponent(CONFIG.instagram)}" target="_blank" rel="noopener">Abrir Instagram otra vez</a></p>`
@@ -1092,7 +1139,7 @@ function pintaEnviar() {
         : '';
     const pideFoto = !CONFIG.urlPedidos && estado.ninos.some((n) => n.foto)
       ? '<p>Como último paso, envíanos la foto de tu peque respondiendo al email con el que confirmaremos tu pedido.</p>' : '';
-    const pago = `<p><b>Total a pagar: ${envioDesde() ? 'desde ' : ''}${dinero(imp.total)}.</b>${envioDesde() ? ' El precio final del envío te lo confirmamos al escribirte.' : ''} Puedes pagar por ${PAGO.efectivoSoloValladolid && enMano ? 'Bizum, transferencia o en efectivo al recogerlo' : esc(PAGO.metodos)}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
+    const pago = `<p><b>Total a pagar: ${envioDesde() ? 'desde ' : ''}${dinero(imp.total)}.</b>${estado.enviado.rechazado ? ` El código no se ha podido aplicar (ya usado o caducado), así que el total es ${dinero(imp.total)}.` : ''}${envioDesde() ? ' El precio final del envío te lo confirmamos al escribirte.' : ''} Puedes pagar por ${PAGO.efectivoSoloValladolid && enMano ? 'Bizum, transferencia o en efectivo al recogerlo' : esc(PAGO.metodos)}. Te escribiremos en breve con los datos para el pago; tu pedido quedará confirmado cuando lo recibamos.</p>`;
     z.innerHTML = `<div class="exito"><p>¡Ya casi está! Tu código de pedido es <span class="codigo">${esc(codigo)}</span>.</p>${pago}${extra}${pideFoto}<p>¡Que brille la magia de los Reyes! ✨</p></div>`;
     return;
   }
@@ -1115,11 +1162,14 @@ $('#enviar').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(texto); b.textContent = '¡Copiado!'; } catch { b.textContent = 'No se pudo copiar'; }
     return;
   }
+  let rechazado = false;
   if (CONFIG.urlPedidos) {
     const textoBoton = b.textContent;
     if (via === 'web') { b.disabled = true; b.textContent = 'Enviando…'; }
     try {
-      await fetch(CONFIG.urlPedidos, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ codigo, ...p, fotos: fotosDelPedido() }) });
+      // Con CORS para poder leer la respuesta (Apps Script la permite con text/plain).
+      const resp = await fetch(CONFIG.urlPedidos, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ codigo, ...p, fotos: fotosDelPedido() }) });
+      try { const j = await resp.json(); if (j && j.codigoRechazado) rechazado = true; } catch { /* respuesta ilegible: el pedido ya se ha enviado */ }
     } catch {
       if (via === 'web') {
         b.disabled = false; b.textContent = textoBoton;
@@ -1135,7 +1185,10 @@ $('#enviar').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(texto); } catch { /* nada */ }
     window.open(`https://ig.me/m/${encodeURIComponent(CONFIG.instagram)}`, '_blank', 'noopener');
   }
-  estado.enviado = { codigo, via };
+  // Si el servidor rechazó el código, el total es el de antes del descuento.
+  const totalPagar = rechazado ? Math.round((p.precioPack + p.precioEnvio) * 100) / 100 : p.total;
+  estado.enviado = { codigo, via, total: totalPagar, rechazado };
+  estado.descuento = null;
   guarda(); pintaEnviar();
 });
 

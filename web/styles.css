@@ -471,3 +471,13 @@ textarea { resize: none; }
 .importe .linea { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: .95rem; }
 .importe .total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--linea); font-size: 1.3rem; font-weight: 800; color: var(--burdeos); }
 .importe .nota-envio { margin: 6px 0 0; font-size: .85rem; opacity: .8; }
+
+/* Código de descuento */
+.importe .descuento { color: var(--ok); font-weight: 700; }
+.codigo-desc { margin-top: 12px; background: var(--papel); border: 1px dashed var(--oro); border-radius: var(--radio); padding: 12px 14px; }
+.codigo-desc label { display: block; font-weight: 800; font-size: .92rem; margin-bottom: 6px; }
+.codigo-fila { display: flex; gap: 8px; }
+.codigo-fila input { flex: 1; min-width: 0; font: 700 1rem ui-monospace, Consolas, monospace; text-transform: uppercase; letter-spacing: .06em; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; }
+.codigo-msg { margin: 6px 0 0; min-height: 0; color: var(--error); font-weight: 700; font-size: .88rem; }
+.codigo-msg:empty { display: none; }
+.codigo-ok { margin: 0; color: var(--ok); font-weight: 800; }

@@ -100,3 +100,5 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .pedido.confirmando .x-eliminar { display: none; }
 .confirma-tarjeta { padding: 12px 14px; border-top: 1px dashed var(--linea); background: #fbf1f2; }
 .confirma-tarjeta[hidden] { display: none; }
+
+.distintivo-dto { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--oro); color: var(--tinta); font-size: .72rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }

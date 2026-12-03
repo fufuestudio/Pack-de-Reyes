@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickets de descuento · Fufú Studio</title>
+<!-- Esta plantilla NO lleva códigos. Pega los tuyos (uno por línea) en la página, o pásalos en la URL:
+     tickets-plantilla.html?c=YOPAL-AAAAAA,YOPAL-BBBBBB
+     Guarda la versión con códigos reales solo en la carpeta "privado/" (no se publica). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --pergamino: #f7eedb; --papel: #fffaf0; --tinta: #3b2a1c; --burdeos: #7c1f2d; --burdeos-2: #5e1521; --oro: #c69a3c; --linea: #e1cfa8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--pergamino); color: var(--tinta); font-family: 'Nunito', system-ui, sans-serif; }
+  .panel { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 10px; }
+  .panel h1 { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--burdeos); font-size: 1.3rem; margin: 0; }
+  .panel p { margin: 0; }
+  textarea { width: 100%; min-height: 160px; font: 700 1rem ui-monospace, Consolas, monospace; padding: 10px; border: 1px solid var(--linea); border-radius: 10px; }
+  .acciones { display: flex; gap: 8px; }
+  button { font: inherit; font-weight: 800; background: var(--burdeos); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; }
+  button:hover { background: var(--burdeos-2); }
+  button.sec { background: transparent; color: var(--burdeos); border: 1.5px solid var(--burdeos); }
+
+  /* Hoja A4: 2 columnas x 5 filas = 10 tickets */
+  .hoja { width: 210mm; height: 297mm; margin: 12px auto; background: #fff; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); page-break-after: always; break-after: page; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+  .hoja:last-child { page-break-after: auto; break-after: auto; }
+  .ticket { border: 1px dashed #8a7a6a; /* línea de corte */ margin: -0.5px; padding: 5mm 7mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 1.6mm; background: linear-gradient(var(--papel), var(--papel)); position: relative; overflow: hidden; }
+  .ticket::before { content: ""; position: absolute; inset: 2.5mm; border: 0.6mm solid var(--oro); border-radius: 3mm; pointer-events: none; }
+  .t-titulo { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--burdeos); font-size: 5.6mm; line-height: 1.1; }
+  .t-sub { font-size: 3.2mm; font-weight: 700; }
+  .t-codigo { font: 800 6.4mm ui-monospace, Consolas, monospace; letter-spacing: .5mm; color: #fff; background: var(--burdeos); padding: 1.4mm 4mm; border-radius: 2mm; }
+  .t-uso { font-size: 2.8mm; line-height: 1.25; }
+  .t-uso b { color: var(--burdeos); }
+  .t-valido { font-size: 2.9mm; font-weight: 800; color: var(--burdeos); }
+  .t-promo { font-size: 2.3mm; color: #6d5a47; }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .panel { display: none; }
+    .hoja { margin: 0; box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>Tickets de descuento</h1>
+  <p>Pega los códigos (uno por línea) y pulsa «Generar». Después imprime en A4 (sin márgenes, escala 100 %).</p>
+  <textarea id="codigos" placeholder="YOPAL-XXXXXX&#10;YOPAL-XXXXXX" spellcheck="false"></textarea>
+  <div class="acciones">
+    <button type="button" id="generar">Generar</button>
+    <button type="button" class="sec" id="imprimir">Imprimir</button>
+  </div>
+</div>
+<div id="salida"></div>
+
+<script>
+  const salida = document.getElementById('salida');
+  const caja = document.getElementById('codigos');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ticket = (c) => `<div class="ticket">
+      <div class="t-titulo">🎁 5 € de descuento</div>
+      <div class="t-sub">en tu Pack de Reyes de Fufú Studio</div>
+      <div class="t-codigo">${esc(c)}</div>
+      <div class="t-uso">Introdúcelo al hacer tu pedido en<br><b>fufuestudio.github.io/Pack-de-Reyes</b></div>
+      <div class="t-valido">Válido hasta el 25 de diciembre · Un solo uso</div>
+      <div class="t-promo">Promoción El Yopal</div>
+    </div>`;
+  function genera() {
+    const lista = caja.value.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+    let html = '';
+    for (let i = 0; i < lista.length; i += 10) {
+      html += '<div class="hoja">' + lista.slice(i, i + 10).map(ticket).join('') + '</div>';
+    }
+    salida.innerHTML = html;
+  }
+  document.getElementById('generar').addEventListener('click', genera);
+  document.getElementById('imprimir').addEventListener('click', () => { genera(); window.print(); });
+  const q = new URLSearchParams(location.search).get('c');
+  if (q) { caja.value = q.split(',').join('\n'); genera(); }
+</script>
+</body>
+</html>
