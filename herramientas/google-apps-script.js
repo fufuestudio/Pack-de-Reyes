@@ -195,7 +195,7 @@ function marcarCodigoUsado(fila, idPedido) {
 function doGet(e) {
   const prm = (e && e.parameter) || {};
   if (prm.accion === 'codigo') {
-    const r = validarCodigo(prm.c);
+    const r = validarCodigo(prm.codigo);
     return salidaJson(r.valido ? { ok: true, valido: true, descuento: r.descuento } : { ok: true, valido: false, motivo: r.motivo });
   }
   if (prm.accion !== 'pedidos') return salidaJson({ ok: false, error: 'accion' });

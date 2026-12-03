@@ -1075,7 +1075,7 @@ async function aplicaCodigo(btn) {
   const textoBoton = btn.textContent;
   btn.disabled = true; btn.textContent = 'Comprobando…';
   try {
-    const r = await fetch(`${CONFIG.urlPedidos}?accion=codigo&c=${encodeURIComponent(code)}`);
+    const r = await fetch(`${CONFIG.urlPedidos}?accion=codigo&codigo=${encodeURIComponent(code)}`);
     const j = await r.json();
     if (j && j.ok && j.valido) {
       estado.descuento = { codigo: code, importe: Number(j.descuento) || 0 };
