@@ -21,15 +21,15 @@ export const CONFIG = {
 
 // Packs disponibles. precio: null = no se muestra precio.
 export const PACKS = [
-  { id: 'uno', ninos: 1, titulo: 'Pack para un niño o niña', precio: 25, disponible: true, imagen: 'img/pack-uno.webp' },
-  { id: 'dos', ninos: 2, titulo: 'Pack hermanos (2)', precio: 35, disponible: true, imagen: 'img/pack-hermanos.webp' },
+  { id: 'uno', ninos: 1, titulo: 'Pack para un niño o niña', precio: 27, disponible: true, imagen: 'img/pack-uno.webp' },
+  { id: 'dos', ninos: 2, titulo: 'Pack hermanos (2)', precio: 37, disponible: true, imagen: 'img/pack-hermanos.webp' },
   { id: 'tres', ninos: 3, titulo: 'Pack hermanos (3)', precio: null, disponible: false, nota: 'Próximamente', imagen: 'img/pack-hermanos.webp' },
 ];
 
 // Modalidades de envío. desde: true muestra «desde X €» (precio final confirmado al escribir al cliente).
 // Modalidades de envío. {fechaLimite} y {fechaLimiteUrgente} se sustituyen por la fecha de CONFIG.
 export const ENVIOS = [
-  { id: 'normal', nombre: 'Envío normal por Correos', precio: 4.95, desde: true, detalle: 'Pedidos hasta el {fechaLimite}. Lo recibirás con tiempo para escribir la carta a los Reyes' },
+  { id: 'normal', nombre: 'Envío certificado por Correos', precio: 6.95, detalle: 'Con seguimiento. Pedidos hasta el {fechaLimite}. Lo recibirás con tiempo para escribir la carta a los Reyes' },
   { id: 'valladolid', nombre: 'Entrega en mano en Valladolid', precio: 0, detalle: 'Se puede pagar en efectivo' },
 ];
 
