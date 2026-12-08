@@ -57,7 +57,7 @@ function pagina(pg, n, ninos, lado) {
     return `<div class="cartel" style="${conTitulo ? `left:22%;top:65%;width:56%;height:${h.h * 0.6}%` : caja}"><img src="/web/${pg.subtitulo}" style="height:${pg.subAlto}%">${svgNombre(n.nombre)}</div>`;
   }).join('');
   const textos = pg.textos.map((t) => {
-    const s = esc(t.texto.replace(/(S)—/g, '$1⁠—').replace(/—(?=S)/g, '—⁠')).replace(/\{(\w+)\}/g, (m, k) => (k === 'nombre' && !t.serif ? `<b>${esc(vars.nombre)}</b>` : esc(vars[k] ?? m)));
+    const s = esc(t.texto).replace(/S*—S*/g, '<span style="white-space:nowrap">$&</span>').replace(/\{(\w+)\}/g, (m, k) => (k === 'nombre' && !t.serif ? `<b>${esc(vars.nombre)}</b>` : esc(vars[k] ?? m)));
     return `<div class="texto${t.serif ? ' serif' : ''}${t.fino ? ' fino' : ''}" style="left:${t.x - 1.5}%;top:${conCorona ? t.y + 6 : t.y}%;width:${t.w + 3}%;font-size:${t.tam}cqw">${s}</div>`;
   }).join('');
   let fotos = '';
