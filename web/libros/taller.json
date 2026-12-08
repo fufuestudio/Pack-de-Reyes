@@ -115,7 +115,7 @@
      "tam": 3.024,
      "serif": false,
      "fino": false,
-     "texto": "—Entonces está decidido —sentenció Baltasar, golpeando su bastón en el suelo—. \n\n{nombre} no necesita un regalo cualquiera! Merece su propia Corona Real de Logro Anual.\n\nRápidamente, los artesanos mágicos del palacio encendieron las máquinas de polvo de estrellas y comenzaron a tejer la corona con el color exacto de tu luz."
+     "texto": "—Entonces está decidido —sentenció Baltasar, golpeando su bastón en el suelo—. \n\n¡{nombre} no necesita un regalo cualquiera! Merece su propia Corona Real de Logro Anual.\n\nRápidamente, los artesanos mágicos del palacio encendieron las máquinas de polvo de estrellas y comenzaron a tejer la corona con el color exacto de tu luz."
     }
    ],
    "huecos": []
@@ -244,7 +244,7 @@
      "tam": 2.52,
      "serif": false,
      "fino": true,
-     "texto": "© 2026 Fufú Studio. Todos los derechos reservados.\nEste libro es único, como tú. No se permite la copia ni reprodución digital o impresa sin permiso de su autor."
+     "texto": "© 2026 Fufú Studio. Todos los derechos reservados.\nEste libro es único, como tú. No se permite la copia ni reproducción digital o impresa sin permiso de su autor."
     }
    ],
    "huecos": []

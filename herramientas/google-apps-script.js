@@ -191,6 +191,25 @@ function marcarCodigoUsado(fila, idPedido) {
   hojaCodigos(false).getRange(fila, 3, 1, 3).setValues([['Sí', idPedido, new Date()]]);
 }
 
+// Impresión: GET ?accion=foto&clave=...&id=... → la foto (solo si está en la carpeta de fotos de pedidos) y su encuadre.
+function leerFoto(prm) {
+  const err = comprobarClave(prm.clave);
+  if (err) return salidaJson({ ok: false, error: err });
+  try {
+    const archivo = DriveApp.getFileById(String(prm.id || ''));
+    const padres = archivo.getParents();
+    if (!padres.hasNext() || padres.next().getId() !== obtenerCarpetaFotos().getId()) return salidaJson({ ok: false, error: 'foto' });
+    const m = String(archivo.getDescription() || '').match(/encuadre x=([\d.]+)% y=([\d.]+)% zoom=([\d.]+)/);
+    return salidaJson({
+      ok: true,
+      dataUrl: 'data:image/jpeg;base64,' + Utilities.base64Encode(archivo.getBlob().getBytes()),
+      recorte: m ? { x: Number(m[1]), y: Number(m[2]), zoom: Number(m[3]) } : null,
+    });
+  } catch (e) {
+    return salidaJson({ ok: false, error: 'foto' });
+  }
+}
+
 // Panel: GET ?accion=pedidos&clave=... → todas las filas como objetos (una por niño).
 function doGet(e) {
   const prm = (e && e.parameter) || {};
@@ -198,6 +217,7 @@ function doGet(e) {
     const r = validarCodigo(prm.codigo);
     return salidaJson(r.valido ? { ok: true, valido: true, descuento: r.descuento } : { ok: true, valido: false, motivo: r.motivo });
   }
+  if (prm.accion === 'foto') return leerFoto(prm);
   if (prm.accion !== 'pedidos') return salidaJson({ ok: false, error: 'accion' });
   const err = comprobarClave(prm.clave);
   if (err) return salidaJson({ ok: false, error: err });

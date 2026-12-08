@@ -39,6 +39,15 @@ Elige una o varias opciones en `web/catalogo.js`:
 - `whatsapp`: el cliente envía el resumen por WhatsApp.
 - `email`: el cliente envía el resumen por correo.
 
+## PDF de impresión de cada pedido
+
+Doble clic en `Instalar impresion de pedidos.cmd` (una vez): pide la clave del panel y deja un vigilante que arranca con Windows. Cada 5 minutos mira si hay pedidos nuevos y crea su carpeta en `Pedidos Pack Reyes` (acceso directo en el escritorio) con los PDF en A3 y las coronas en STL.
+
+- Si corriges un dato en la Hoja, el PDF se rehace solo. Si borras la carpeta de un pedido abierto, se vuelve a crear.
+- Las carpetas se borran a los 45 días del pedido porque pueden llevar fotos de niños.
+- Los fondos a 300 ppp (`impresion/fondos/`) no están en el repositorio: se sacan de los originales con `node herramientas/preparar-fondos.mjs "<carpeta Pack reyes>"`.
+- Mensajes y errores: `%LOCALAPPDATA%\FufuPackReyes\registro.txt`.
+
 ## Publicar
 
 Es una web estática (carpeta `web/`), sin compilar. Se publica sola en **GitHub Pages**: cada vez que se suben cambios a la rama `main`, el flujo `.github/workflows/publicar.yml` publica la carpeta `web/`.

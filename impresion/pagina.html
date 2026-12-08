@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Impresión</title>
+<!-- Hojas A3 de un pedido. La abre impresion/generar-pdf.mjs con Chrome; no es parte de la web. -->
+<script type="importmap">{"imports":{
+"three":"/node_modules/three/build/three.module.js",
+"three/examples/jsm/":"/node_modules/three/examples/jsm/",
+"polygon-clipping":"/node_modules/polygon-clipping/dist/polygon-clipping.esm.js",
+"splaytree":"/node_modules/splaytree/dist/splaytree.js",
+"robust-predicates":"/node_modules/robust-predicates/index.js",
+"opentype.js":"/node_modules/opentype.js/dist/opentype.module.js"}}</script>
+<style>
+@font-face { font-family: 'Source Sans 3'; font-weight: 400; src: url('/node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-400-normal.woff2'); }
+@font-face { font-family: 'Source Sans 3'; font-weight: 600; src: url('/node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-600-normal.woff2'); }
+@font-face { font-family: 'Gloock'; src: url('/node_modules/@fontsource/gloock/files/gloock-latin-400-normal.woff2'); }
+@font-face { font-family: 'KGManhattan'; src: url('/web/assets/KGManhattanScript.ttf'); }
+@font-face { font-family: 'NombreSerif'; src: url('/minion.otf'); }
+/* Pally y Foremost están instaladas en Windows */
+@page { size: 297mm 420mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.hoja { position: relative; width: 297mm; height: 419.9mm; overflow: hidden; break-after: page; }
+.hoja:last-child { break-after: auto; }
+.abs, .tira, .pag, .hueco, .cartel, .texto, .foto { position: absolute; }
+.fondo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tira { height: 137mm; overflow: hidden; }
+.corte { position: absolute; background: #777; }
+.rotulo { position: absolute; font: 6pt 'Source Sans 3'; color: #888; white-space: nowrap; transform-origin: 0 0; }
+.pag { top: 0; width: 140mm; height: 137mm; container-type: size; overflow: hidden; }
+.texto { text-align: center; text-wrap: pretty; white-space: pre-line; font: 600 1em/1.2 'Source Sans 3'; color: #1d1a16; }
+.texto.fino { font-weight: 400; }
+.texto.serif { font-family: 'NombreSerif', 'Crimson Pro', serif; font-weight: 400; display: flex; justify-content: center; white-space: nowrap; }
+.texto b { font-weight: 600; font-size: 1.167em; line-height: 1; }
+.hueco { display: flex; align-items: center; justify-content: center; }
+.hueco svg { width: 100%; height: 100%; overflow: visible; }
+.cartel { display: flex; flex-direction: column; align-items: center; }
+.cartel img { width: 100%; display: block; object-fit: contain; }
+.cartel svg { width: 100%; flex: 1; min-height: 0; display: block; overflow: visible; }
+.foto { border-radius: 50%; overflow: hidden; aspect-ratio: 1; border: .9cqw solid #c69a3c; background: #fbf3e1; }
+.a4 { position: absolute; width: 210mm; height: 297mm; }
+.cert-texto { text-wrap: pretty; position: absolute; font-family: 'KGManhattan'; color: #1c1611; text-align: center; white-space: pre-line; line-height: 1.2; display: flex; flex-direction: column; justify-content: center; }
+.cert-nombre { font-size: 1.6em; line-height: 1.15; margin: .1em 0; }
+.pie { position: absolute; font: 500 7pt/8.4pt 'Pally'; text-align: center; white-space: pre; }
+.nombre-sobre { position: absolute; font-family: 'Foremost'; line-height: 1; white-space: nowrap; color: #1b2747; }
+</style></head><body><script type="module" src="pagina.mjs"></script></body></html>
